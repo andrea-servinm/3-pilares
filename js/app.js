@@ -197,6 +197,9 @@ async function createInitialState(activityData) {
     activityLog,
     activityHistory: buildActivityHistory(activityLog, savedRoutines, activityHistory),
     healthRecords,
+    menstrualCycles: [],
+    medications: [],
+    medicationLogs: {},
     reminders
   };
 }
@@ -212,6 +215,11 @@ async function loadState(activityData) {
     const parsed = JSON.parse(raw);
     parsed.waterHistory = Array.isArray(parsed.waterHistory) ? parsed.waterHistory : [];
     parsed.healthRecords = (parsed.healthRecords || []).map(recalculateHealthRecord);
+    parsed.menstrualCycles = Array.isArray(parsed.menstrualCycles) ? parsed.menstrualCycles : [];
+    parsed.medications = Array.isArray(parsed.medications) ? parsed.medications : [];
+    parsed.medicationLogs = parsed.medicationLogs && typeof parsed.medicationLogs === 'object'
+      ? parsed.medicationLogs
+      : {};
     parsed.activityLog = Object.fromEntries(
       Object.entries(parsed.activityLog || {}).map(([date, routineIds]) => [
         date,
@@ -421,6 +429,629 @@ function deleteHealthRecord(id) {
   renderAll();
   showToast('Registro eliminado');
 }
+
+// -----------------------------------------------------------
+// 5B. CICLO MENSTRUAL Y MEDICAMENTOS
+// -----------------------------------------------------------
+function addDateDays(date, days) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+function getDateDifferenceInDays(startDate, endDate) {
+  const startUtc = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  const endUtc = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+  return Math.round((endUtc - startUtc) / 86400000);
+}
+
+function formatLongDate(dateKey) {
+  return parseDateKey(dateKey).toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function getSortedMenstrualCycles() {
+  return [...appState.menstrualCycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
+}
+
+function getCycleForecast() {
+  const cycles = getSortedMenstrualCycles();
+  if (!cycles.length) return null;
+
+  const intervals = cycles.slice(1).map((cycle, index) =>
+    getDateDifferenceInDays(parseDateKey(cycles[index].startDate), parseDateKey(cycle.startDate))
+  ).filter(days => days > 0);
+  const recentIntervals = intervals.slice(-6);
+  const averageLength = recentIntervals.length
+    ? Math.round(recentIntervals.reduce((sum, days) => sum + days, 0) / recentIntervals.length)
+    : 28;
+  const latestCycle = cycles[cycles.length - 1];
+  const nextPeriod = addDateDays(parseDateKey(latestCycle.startDate), averageLength);
+  const periodDuration = getDateDifferenceInDays(
+    parseDateKey(latestCycle.startDate),
+    parseDateKey(latestCycle.endDate)
+  ) + 1;
+
+  return {
+    cycles,
+    averageLength,
+    nextPeriodKey: getLocalDateKey(nextPeriod),
+    ovulationKey: getLocalDateKey(addDateDays(nextPeriod, -14)),
+    periodDuration,
+    intervals
+  };
+}
+
+function getMedicationEndDateExclusive(medication) {
+  if (medication.durationType === 'ongoing') return null;
+  const startDate = parseDateKey(medication.startDate);
+  let endDate;
+  if (medication.durationType === 'days') {
+    endDate = addDateDays(startDate, medication.durationValue);
+  } else {
+    const targetMonth = startDate.getMonth() + medication.durationValue;
+    const targetYear = startDate.getFullYear() + Math.floor(targetMonth / 12);
+    const normalizedMonth = targetMonth % 12;
+    const lastDayOfTargetMonth = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+    endDate = new Date(targetYear, normalizedMonth, Math.min(startDate.getDate(), lastDayOfTargetMonth));
+  }
+
+  const [hours, minutes] = medication.startTime.split(':').map(Number);
+  endDate.setHours(hours, minutes, 0, 0);
+  return endDate;
+}
+
+function getMedicationOccurrencesOnDate(medication, dateKey) {
+  const dayStart = parseDateKey(dateKey);
+  const dayEnd = addDateDays(dayStart, 1);
+  const startDate = parseDateKey(medication.startDate);
+  const [hours, minutes] = medication.startTime.split(':').map(Number);
+  const firstDose = new Date(startDate);
+  firstDose.setHours(hours, minutes, 0, 0);
+  const endDate = getMedicationEndDateExclusive(medication);
+  const endTime = endDate ? endDate.getTime() : Number.POSITIVE_INFINITY;
+  const doses = [];
+
+  if (medication.intervalType === 'hours') {
+    const intervalMs = medication.intervalValue * 60 * 60 * 1000;
+    const firstOccurrenceIndex = Math.max(0, Math.ceil((dayStart.getTime() - firstDose.getTime()) / intervalMs));
+    let occurrence = new Date(firstDose.getTime() + firstOccurrenceIndex * intervalMs);
+    while (occurrence < dayEnd && occurrence.getTime() < endTime) {
+      doses.push(occurrence);
+      occurrence = new Date(occurrence.getTime() + intervalMs);
+    }
+    return doses;
+  }
+
+  const dayDifference = getDateDifferenceInDays(startDate, dayStart);
+  if (
+    dayDifference >= 0 &&
+    dayDifference % medication.intervalValue === 0 &&
+    dayStart.getTime() < endTime
+  ) {
+    const occurrence = new Date(dayStart);
+    occurrence.setHours(hours, minutes, 0, 0);
+    if (occurrence >= firstDose && occurrence.getTime() < endTime) doses.push(occurrence);
+  }
+  return doses;
+}
+
+function getMedicationOccurrenceKey(medication, occurrence) {
+  return `${medication.id}:${occurrence.toISOString()}`;
+}
+
+function getCurrentCycleStatus(forecast = getCycleForecast()) {
+  if (!forecast) return { phaseText: '🌱 Fase sin registrar - Día —' };
+  const today = getLocalDateKey();
+  const currentCycle = [...forecast.cycles].reverse().find(cycle => cycle.startDate <= today);
+  if (!currentCycle) return { phaseText: '🌱 Fase sin iniciar - Día —' };
+
+  const cycleDay = getDateDifferenceInDays(parseDateKey(currentCycle.startDate), parseDateKey(today)) + 1;
+  const currentBleedingDays = getDateDifferenceInDays(
+    parseDateKey(currentCycle.startDate),
+    parseDateKey(currentCycle.endDate)
+  ) + 1;
+  const estimatedOvulationDay = forecast.averageLength - 13;
+  let phase;
+  if (cycleDay <= currentBleedingDays) phase = '🩸 Fase Menstrual';
+  else if (cycleDay > forecast.averageLength) phase = '🩸 Fase Menstrual esperada';
+  else if (Math.abs(cycleDay - estimatedOvulationDay) <= 1) phase = '🌸 Fase Ovulatoria';
+  else if (cycleDay < estimatedOvulationDay) phase = '🌱 Fase Folicular';
+  else phase = '🌙 Fase Lútea';
+
+  return {
+    currentCycle,
+    cycleDay,
+    phaseText: `${phase} - Día ${cycleDay}`
+  };
+}
+
+function renderCurrentCycleSummary() {
+  const container = document.getElementById('currentCycleSummary');
+  const forecast = getCycleForecast();
+  if (!forecast) {
+    container.innerHTML = '<p class="text-sm font-semibold text-slate-700">Aún no hay ciclos registrados.</p><p class="mt-1 text-xs text-slate-500">Agrega periodos anteriores para obtener estimaciones.</p>';
+    return;
+  }
+
+  const cycleStatus = getCurrentCycleStatus(forecast);
+  if (!cycleStatus.currentCycle) {
+    container.innerHTML = `<p class="text-sm font-semibold text-slate-700">${cycleStatus.phaseText}</p>`;
+    return;
+  }
+
+  const predictionNote = forecast.intervals.length
+    ? `${forecast.averageLength} días de promedio`
+    : 'estimación inicial de 28 días';
+  container.innerHTML = `
+    <p class="text-sm font-extrabold text-rose-900">${cycleStatus.phaseText}</p>
+    <p class="mt-2 text-xs text-slate-600">Inicio del ciclo: <strong>${formatHealthRecordDate(cycleStatus.currentCycle.startDate)}</strong></p>
+    <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div class="rounded-xl bg-white/80 p-3">
+        <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Próximo periodo estimado</p>
+        <p class="mt-1 text-xs font-bold text-slate-800">${formatHealthRecordDate(forecast.nextPeriodKey)}</p>
+      </div>
+      <div class="rounded-xl bg-white/80 p-3">
+        <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Ovulación estimada</p>
+        <p class="mt-1 text-xs font-bold text-slate-800">${formatHealthRecordDate(forecast.ovulationKey)}</p>
+      </div>
+    </div>
+    <p class="mt-2 text-[10px] text-slate-500">Predicción basada en ${predictionNote}; puede variar y no es un método anticonceptivo.</p>`;
+}
+
+function renderSummaryHealthTracker() {
+  const phaseEl = document.getElementById('summaryCyclePhase');
+  const medicationsEl = document.getElementById('summaryMedicationList');
+  const countsEl = document.getElementById('summaryMedicationCounts');
+  const currentCycle = getCurrentCycleStatus();
+  phaseEl.textContent = currentCycle.phaseText;
+
+  const todayKey = getLocalDateKey();
+  const todaysDoses = appState.medications.flatMap(medication =>
+    getMedicationOccurrencesOnDate(medication, todayKey).map(occurrence => {
+      const occurrenceKey = getMedicationOccurrenceKey(medication, occurrence);
+      return {
+        medication,
+        occurrence,
+        taken: Boolean(appState.medicationLogs[occurrenceKey])
+      };
+    })
+  ).sort((a, b) => a.occurrence - b.occurrence);
+  const takenCount = todaysDoses.filter(dose => dose.taken).length;
+  countsEl.textContent = todaysDoses.length
+    ? `${takenCount}/${todaysDoses.length} tomadas`
+    : '0/0 tomadas';
+
+  if (!todaysDoses.length) {
+    medicationsEl.innerHTML = '<p class="text-[10px] text-slate-400">No hay tomas programadas para hoy.</p>';
+    return;
+  }
+
+  const pendingDoses = todaysDoses.filter(dose => !dose.taken);
+  if (!pendingDoses.length) {
+    medicationsEl.innerHTML = '<p class="text-[10px] font-semibold text-emerald-700">Todas las tomas del día están realizadas.</p>';
+    return;
+  }
+
+  medicationsEl.innerHTML = pendingDoses.map(({ medication, occurrence }) => `
+    <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-2.5 py-2">
+      <p class="min-w-0 truncate text-[11px] font-medium text-slate-700">
+        ${occurrence.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${escapeHtml(medication.name)}
+      </p>
+      <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800">
+        Pendiente
+      </span>
+    </div>
+  `).join('');
+}
+
+function renderCycleHistory() {
+  const container = document.getElementById('cycleHistoryList');
+  const cycles = getSortedMenstrualCycles().reverse();
+  if (!cycles.length) {
+    container.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">Sin periodos previos.</p>';
+    return;
+  }
+
+  container.innerHTML = cycles.map(cycle => {
+    const bleedingDays = getDateDifferenceInDays(
+      parseDateKey(cycle.startDate),
+      parseDateKey(cycle.endDate)
+    ) + 1;
+    const nextCycle = getSortedMenstrualCycles().find(item => item.startDate > cycle.startDate);
+    const cycleLength = nextCycle
+      ? getDateDifferenceInDays(parseDateKey(cycle.startDate), parseDateKey(nextCycle.startDate))
+      : null;
+    const regularity = cycleLength === null
+      ? 'Pendiente'
+      : cycleLength >= 21 && cycleLength <= 35 ? 'Regular' : 'Irregular';
+    const badgeClass = regularity === 'Regular'
+      ? 'bg-emerald-100 text-emerald-800'
+      : regularity === 'Irregular' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600';
+    const cycleLengthText = cycleLength === null
+      ? 'A la espera del siguiente inicio para calcular regularidad'
+      : `Ciclo ${cycleLength} días · ${regularity.toLowerCase()}`;
+
+    return `
+      <div class="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/70 bg-slate-50 p-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-bold text-slate-800">${formatHealthRecordDate(cycle.startDate)} – ${formatHealthRecordDate(cycle.endDate)}</span>
+            ${cycleLength !== null ? `<span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}">${regularity}</span>` : ''}
+          </div>
+          <p class="mt-1 text-[11px] text-slate-500">${bleedingDays} ${bleedingDays === 1 ? 'día' : 'días'} de periodo · ${cycleLengthText}</p>
+        </div>
+        <button type="button" data-delete-cycle="${escapeHtml(cycle.id)}" aria-label="Eliminar periodo"
+          class="shrink-0 rounded-xl p-2 text-xs font-bold text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">✕</button>
+      </div>`;
+  }).join('');
+}
+
+function getHealthCalendarMarkers(dateKey, forecast) {
+  const period = appState.menstrualCycles.some(cycle => dateKey >= cycle.startDate && dateKey <= cycle.endDate);
+  const predictedPeriod = Boolean(forecast &&
+    dateKey >= forecast.nextPeriodKey &&
+    dateKey < getLocalDateKey(addDateDays(parseDateKey(forecast.nextPeriodKey), forecast.periodDuration)));
+  const ovulation = Boolean(forecast && dateKey === forecast.ovulationKey);
+  const medications = appState.medications.some(medication =>
+    getMedicationOccurrencesOnDate(medication, dateKey).length > 0
+  );
+  return { period, predictedPeriod, ovulation, medications };
+}
+
+function renderHealthCalendarGrid() {
+  const grid = document.getElementById('healthCalendarGrid');
+  const title = document.getElementById('healthCalendarMonthTitle');
+  const monthDate = new Date(healthCalendarMonth.getFullYear(), healthCalendarMonth.getMonth(), 1);
+  title.textContent = monthDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+
+  const firstWeekday = (monthDate.getDay() + 6) % 7;
+  const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+  const today = getLocalDateKey();
+  const forecast = getCycleForecast();
+  let html = Array.from({ length: firstWeekday }, () => '<div class="min-h-[48px]"></div>').join('');
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateKey = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const markers = getHealthCalendarMarkers(dateKey, forecast);
+    const isSelected = dateKey === selectedHealthDate;
+    const isToday = dateKey === today;
+    const classes = ['relative flex min-h-[48px] flex-col items-center justify-center rounded-xl border text-xs font-semibold transition'];
+    if (markers.period) classes.push('border-rose-200 bg-rose-100 text-rose-800');
+    else if (markers.predictedPeriod) classes.push('border-rose-100 bg-rose-50 text-rose-700');
+    else if (markers.ovulation) classes.push('border-violet-200 bg-violet-50 text-violet-700');
+    else classes.push('border-slate-100 bg-slate-50 text-slate-600');
+    if (isToday) classes.push('ring-1 ring-brand-500');
+    if (isSelected) classes.push('ring-2 ring-brand-400 ring-offset-1');
+    const markerDots = [
+      markers.medications ? '<span class="h-1 w-1 rounded-full bg-brand-600"></span>' : '',
+      markers.ovulation ? '<span class="h-1 w-1 rounded-full bg-violet-500"></span>' : ''
+    ].join('');
+    const label = `${formatLongDate(dateKey)}${markers.period ? ', periodo' : ''}${markers.ovulation ? ', ovulación estimada' : ''}${markers.medications ? ', medicamento programado' : ''}`;
+    html += `<button type="button" data-health-calendar-date="${dateKey}" aria-pressed="${isSelected}" aria-label="${label}" class="${classes.join(' ')}"><span>${day}</span><span class="mt-0.5 flex h-1 gap-0.5">${markerDots}</span></button>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+function renderHealthSelectedDate() {
+  const title = document.getElementById('healthSelectedDateTitle');
+  const container = document.getElementById('healthSelectedDateEntries');
+  const forecast = getCycleForecast();
+  const dateKey = selectedHealthDate;
+  title.textContent = parseDateKey(dateKey).toLocaleDateString('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  const entries = [];
+  const actualCycle = appState.menstrualCycles.find(cycle => dateKey >= cycle.startDate && dateKey <= cycle.endDate);
+  if (actualCycle) {
+    entries.push('<div class="rounded-xl border border-rose-100 bg-rose-50 p-3 text-xs font-semibold text-rose-800">🩸 Periodo registrado</div>');
+  } else if (forecast && dateKey >= forecast.nextPeriodKey &&
+    dateKey < getLocalDateKey(addDateDays(parseDateKey(forecast.nextPeriodKey), forecast.periodDuration))) {
+    entries.push('<div class="rounded-xl border border-rose-100 bg-rose-50 p-3 text-xs font-semibold text-rose-800">🩸 Periodo estimado</div>');
+  }
+  if (forecast && dateKey === forecast.ovulationKey) {
+    entries.push('<div class="rounded-xl border border-violet-100 bg-violet-50 p-3 text-xs font-semibold text-violet-800">🌸 Ovulación estimada</div>');
+  }
+  if (!actualCycle && dateKey <= getLocalDateKey()) {
+    entries.push(`
+      <div class="rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+        <button type="button" data-mark-menstrual-day="${dateKey}"
+          class="w-full rounded-xl bg-rose-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700">
+          🩸 Marcar como día de menstruación
+        </button>
+        <p class="mt-1.5 text-[10px] text-slate-500">Si es contiguo a un periodo registrado, lo prolonga; de lo contrario, registra un nuevo día.</p>
+      </div>`);
+  }
+
+  appState.medications.forEach(medication => {
+    getMedicationOccurrencesOnDate(medication, dateKey).forEach(occurrence => {
+      const occurrenceKey = getMedicationOccurrenceKey(medication, occurrence);
+      const isTaken = Boolean(appState.medicationLogs[occurrenceKey]);
+      const isFuture = occurrence > new Date();
+      const buttonText = isTaken ? 'Tomado ✓' : 'Marcar tomado';
+      const buttonClass = isTaken
+        ? 'bg-emerald-100 text-emerald-800'
+        : 'bg-brand-600 text-white hover:bg-brand-700';
+      entries.push(`
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-800">💊 ${escapeHtml(medication.name)} · ${occurrence.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</p>
+            <p class="mt-0.5 text-[11px] text-slate-500">${escapeHtml(medication.dose)}</p>
+          </div>
+          <button type="button" data-medication-occurrence="${escapeHtml(occurrenceKey)}"
+            class="rounded-xl px-3 py-2 text-[11px] font-bold transition ${buttonClass}" ${isFuture ? 'disabled title="No se puede marcar una toma futura"' : ''}>
+            ${buttonText}
+          </button>
+        </div>`);
+    });
+  });
+
+  container.innerHTML = entries.length
+    ? entries.join('')
+    : '<p class="rounded-xl bg-slate-50 p-3 text-xs text-slate-400">Sin ciclos ni tomas programadas para este día.</p>';
+}
+
+function markMenstrualDay(dateKey) {
+  if (dateKey > getLocalDateKey()) {
+    showToast('No puedes marcar un día futuro como menstruación.', 'warn');
+    return;
+  }
+  if (appState.menstrualCycles.some(cycle => dateKey >= cycle.startDate && dateKey <= cycle.endDate)) {
+    showToast('Ese día ya está marcado como menstruación.', 'warn');
+    return;
+  }
+
+  const cycles = getSortedMenstrualCycles();
+  const previousCycle = cycles.find(cycle =>
+    getLocalDateKey(addDateDays(parseDateKey(cycle.endDate), 1)) === dateKey
+  );
+  const nextCycle = cycles.find(cycle =>
+    getLocalDateKey(addDateDays(parseDateKey(cycle.startDate), -1)) === dateKey
+  );
+
+  if (previousCycle && nextCycle) {
+    previousCycle.endDate = nextCycle.endDate;
+    appState.menstrualCycles = cycles.filter(cycle => cycle.id !== nextCycle.id);
+  } else if (previousCycle) {
+    previousCycle.endDate = dateKey;
+  } else if (nextCycle) {
+    nextCycle.startDate = dateKey;
+  } else {
+    appState.menstrualCycles.push({
+      id: `cycle-${Date.now()}`,
+      startDate: dateKey,
+      endDate: dateKey
+    });
+  }
+
+  saveState(appState);
+  renderAll();
+  showToast('Día de menstruación registrado');
+}
+
+function renderHealthTracker() {
+  if (!appState) return;
+  renderCurrentCycleSummary();
+  renderCycleHistory();
+  renderMedicationList();
+  renderHealthCalendarGrid();
+  renderHealthSelectedDate();
+}
+
+function renderMedicationList() {
+  const container = document.getElementById('medicationList');
+  if (!appState.medications.length) {
+    container.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">Aún no hay medicamentos registrados.</p>';
+    return;
+  }
+
+  const today = getLocalDateKey();
+  const now = new Date();
+  container.innerHTML = [...appState.medications].sort((a, b) => a.startDate.localeCompare(b.startDate)).map(medication => {
+    const endDate = getMedicationEndDateExclusive(medication);
+    const status = medication.startDate > today
+      ? 'Programado'
+      : !endDate || now < endDate ? 'Activo' : 'Finalizado';
+    const duration = medication.durationType === 'ongoing'
+      ? 'Sin finalización'
+      : `${medication.durationValue} ${medication.durationType === 'days' ? 'días' : 'meses'}`;
+    const interval = medication.intervalType === 'hours'
+      ? `Cada ${medication.intervalValue} h`
+      : `Cada ${medication.intervalValue} días`;
+    const statusClass = status === 'Activo'
+      ? 'bg-emerald-100 text-emerald-800'
+      : status === 'Programado' ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-600';
+    return `
+      <div class="flex items-start justify-between gap-2 rounded-2xl border border-slate-200/70 bg-slate-50 p-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-bold text-slate-800">${escapeHtml(medication.name)}</span>
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${statusClass}">${status}</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-600">${escapeHtml(medication.dose)} · ${interval} · ${duration}</p>
+          <p class="text-[10px] text-slate-500">Desde ${formatHealthRecordDate(medication.startDate)} a las ${escapeHtml(medication.startTime)}</p>
+        </div>
+        <button type="button" data-delete-medication="${escapeHtml(medication.id)}" aria-label="Eliminar medicamento"
+          class="shrink-0 rounded-xl p-2 text-xs font-bold text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">✕</button>
+      </div>`;
+  }).join('');
+}
+
+const cycleModal = document.getElementById('cycleModal');
+const cycleForm = document.getElementById('cycleForm');
+document.getElementById('openCycleModalBtn').addEventListener('click', () => {
+  cycleForm.reset();
+  document.getElementById('cycleStartDate').max = getLocalDateKey();
+  document.getElementById('cycleEndDate').max = getLocalDateKey();
+  document.getElementById('cycleStartDate').value = selectedHealthDate <= getLocalDateKey()
+    ? selectedHealthDate
+    : getLocalDateKey();
+  document.getElementById('cycleEndDate').value = document.getElementById('cycleStartDate').value;
+  document.getElementById('cycleFormError').classList.add('hidden');
+  cycleModal.showModal();
+});
+document.getElementById('closeCycleModalBtn').addEventListener('click', () => cycleModal.close());
+cycleForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const startDate = document.getElementById('cycleStartDate').value;
+  const endDate = document.getElementById('cycleEndDate').value;
+  const error = document.getElementById('cycleFormError');
+  const overlap = appState.menstrualCycles.some(cycle => startDate <= cycle.endDate && endDate >= cycle.startDate);
+  if (startDate > endDate || endDate > getLocalDateKey() || overlap) {
+    error.textContent = overlap
+      ? 'Este periodo se superpone con otro registro.'
+      : 'Revisa las fechas: el inicio debe ser anterior al fin y no puede estar en el futuro.';
+    error.classList.remove('hidden');
+    return;
+  }
+
+  appState.menstrualCycles.push({
+    id: `cycle-${Date.now()}`,
+    startDate,
+    endDate
+  });
+  selectedHealthDate = startDate;
+  healthCalendarMonth = new Date(parseDateKey(startDate).getFullYear(), parseDateKey(startDate).getMonth(), 1);
+  saveState(appState);
+  renderAll();
+  cycleModal.close();
+  showToast('Periodo registrado');
+});
+
+document.getElementById('cycleHistoryList').addEventListener('click', event => {
+  const button = event.target.closest('[data-delete-cycle]');
+  if (!button) return;
+  appState.menstrualCycles = appState.menstrualCycles.filter(cycle => cycle.id !== button.dataset.deleteCycle);
+  saveState(appState);
+  renderAll();
+  showToast('Periodo eliminado');
+});
+
+const medicationModal = document.getElementById('medicationModal');
+const medicationForm = document.getElementById('medicationForm');
+const medicationDurationType = document.getElementById('medicationDurationType');
+const medicationDurationValue = document.getElementById('medicationDurationValue');
+const medicationIntervalType = document.getElementById('medicationIntervalType');
+const medicationIntervalValue = document.getElementById('medicationIntervalValue');
+
+function updateMedicationFormConstraints() {
+  const isOngoing = medicationDurationType.value === 'ongoing';
+  document.getElementById('medicationDurationValueWrap').classList.toggle('hidden', isOngoing);
+  medicationDurationValue.required = !isOngoing;
+  medicationDurationValue.max = medicationDurationType.value === 'months' ? '120' : '3650';
+  medicationIntervalValue.max = medicationIntervalType.value === 'hours' ? '24' : '3650';
+}
+
+medicationDurationType.addEventListener('change', updateMedicationFormConstraints);
+medicationIntervalType.addEventListener('change', updateMedicationFormConstraints);
+document.getElementById('openMedicationModalBtn').addEventListener('click', () => {
+  medicationForm.reset();
+  document.getElementById('medicationStartDate').value = selectedHealthDate;
+  document.getElementById('medicationStartTime').value = new Date().toTimeString().slice(0, 5);
+  updateMedicationFormConstraints();
+  medicationModal.showModal();
+});
+document.getElementById('closeMedicationModalBtn').addEventListener('click', () => medicationModal.close());
+medicationForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const durationType = medicationDurationType.value;
+  const intervalType = medicationIntervalType.value;
+  const durationValue = durationType === 'ongoing' ? null : Number(medicationDurationValue.value);
+  const intervalValue = Number(medicationIntervalValue.value);
+  if (
+    (durationType !== 'ongoing' && (!Number.isInteger(durationValue) || durationValue < 1)) ||
+    !Number.isInteger(intervalValue) || intervalValue < 1 ||
+    (intervalType === 'hours' && intervalValue > 24)
+  ) {
+    showToast('Revisa la duración y el intervalo del medicamento.', 'warn');
+    return;
+  }
+
+  const medication = {
+    id: `med-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name: document.getElementById('medicationName').value.trim(),
+    dose: document.getElementById('medicationDose').value.trim(),
+    startDate: document.getElementById('medicationStartDate').value,
+    startTime: document.getElementById('medicationStartTime').value,
+    durationType,
+    durationValue,
+    intervalType,
+    intervalValue
+  };
+  if (!medication.name || !medication.dose || !medication.startDate || !medication.startTime) return;
+
+  appState.medications.push(medication);
+  selectedHealthDate = medication.startDate;
+  const startDate = parseDateKey(medication.startDate);
+  healthCalendarMonth = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+  saveState(appState);
+  renderAll();
+  medicationModal.close();
+  showToast('Medicamento guardado');
+});
+
+document.getElementById('medicationList').addEventListener('click', event => {
+  const button = event.target.closest('[data-delete-medication]');
+  if (!button) return;
+  appState.medications = appState.medications.filter(medication => medication.id !== button.dataset.deleteMedication);
+  const remainingIds = new Set(appState.medications.map(medication => medication.id));
+  appState.medicationLogs = Object.fromEntries(
+    Object.entries(appState.medicationLogs).filter(([key]) => remainingIds.has(key.split(':')[0]))
+  );
+  saveState(appState);
+  renderAll();
+  showToast('Medicamento eliminado');
+});
+
+document.getElementById('healthSelectedDateEntries').addEventListener('click', event => {
+  const menstrualButton = event.target.closest('[data-mark-menstrual-day]');
+  if (menstrualButton) {
+    markMenstrualDay(menstrualButton.dataset.markMenstrualDay);
+    return;
+  }
+
+  const button = event.target.closest('[data-medication-occurrence]');
+  if (!button || button.disabled) return;
+  const occurrenceKey = button.dataset.medicationOccurrence;
+  if (appState.medicationLogs[occurrenceKey]) delete appState.medicationLogs[occurrenceKey];
+  else appState.medicationLogs[occurrenceKey] = new Date().toISOString();
+  saveState(appState);
+  renderAll();
+});
+
+let selectedHealthDate = getLocalDateKey();
+let healthCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+document.getElementById('healthCalendarGrid').addEventListener('click', event => {
+  const button = event.target.closest('[data-health-calendar-date]');
+  if (!button) return;
+  selectedHealthDate = button.dataset.healthCalendarDate;
+  renderHealthTracker();
+});
+document.getElementById('healthCalendarPrevBtn').addEventListener('click', () => {
+  healthCalendarMonth = new Date(healthCalendarMonth.getFullYear(), healthCalendarMonth.getMonth() - 1, 1);
+  renderHealthCalendarGrid();
+});
+document.getElementById('healthCalendarNextBtn').addEventListener('click', () => {
+  healthCalendarMonth = new Date(healthCalendarMonth.getFullYear(), healthCalendarMonth.getMonth() + 1, 1);
+  renderHealthCalendarGrid();
+});
 
 // -----------------------------------------------------------
 // 6. LÓGICA DE ACTIVIDAD, RUTINAS Y RACHAS (SEMANAL Y MENSUAL)
@@ -1202,7 +1833,7 @@ function switchTab(tabName) {
     }
   });
 
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo(0, 0);
 }
 
 navButtons.forEach(btn => {
@@ -1304,6 +1935,8 @@ function renderAll() {
     document.getElementById('summaryIcaVal').textContent = '--';
   }
 
+  renderSummaryHealthTracker();
+
   // --- RENDER PESTAÑA SALUD ---
   document.getElementById('waterCurrentDisplay').textContent = `${waterToday} ml`;
   document.getElementById('waterPercentDisplay').textContent = `${waterPct}% completado`;
@@ -1378,6 +2011,8 @@ function renderAll() {
       ` : ''}
     `;
   }
+
+  renderHealthTracker();
 
   // --- RENDER PESTAÑA ACTIVIDAD ---
   document.getElementById('actWeeklyCount').textContent = weeklyStreak;

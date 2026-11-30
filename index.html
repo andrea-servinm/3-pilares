@@ -130,14 +130,14 @@
             </div>
             <div class="col-span-2 bg-white/10 rounded-2xl p-2 flex items-center justify-between gap-3">
               <div class="text-xxl lg:text-base font-bold">Riesgo cardiometabólico</div>
-              <span id="heroHealthRiskBadge"
-                class="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold">Sin datos</span>
+              <span id="heroHealthRiskBadge" class="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold">Sin
+                datos</span>
             </div>
           </div>
         </div>
 
         <!-- Grilla Principal de Resumen: 1 col móvil, 3 cols en escritorio -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-start">
+        <div class="grid grid-cols-1 gap-4 lg:gap-6 items-start">
 
           <!-- Tarjeta Hidratación Rápida en Resumen -->
           <div
@@ -166,7 +166,7 @@
               </div>
             </div>
 
-            <div class="flex items-center justify-between gap-2 pt-1">
+            <div class="flex items-center justify-between gap-2">
               <span id="summaryWaterRemaining" class="text-xs text-slate-500">Faltan 2500 ml</span>
               <button type="button" onclick="addWater(350)"
                 class="px-4 py-2.5 min-h-[44px] rounded-2xl bg-water-600 hover:bg-water-700 active:scale-95 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1">
@@ -175,87 +175,110 @@
             </div>
           </div>
 
-          <!-- Tarjeta Actividad & Rachas en Resumen -->
+          <!-- Tarjeta Ciclo y Medicaciones -->
           <div
             class="bg-white rounded-3xl p-4 lg:p-5 shadow-sm border border-slate-200/70 space-y-3 h-full flex flex-col justify-between">
             <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="flex min-w-0 items-center gap-2">
-                  <div class="w-8 h-8 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.047 8.287 8.287 0 0 0 9 9.601a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z" />
-                    </svg>
-                  </div>
-                  <div class="min-w-0">
-                    <h3 class="text-sm font-bold text-slate-800">Actividad Física</h3>
-                    <p id="summaryRoutineName" class="break-words text-[11px] leading-snug text-slate-500">Rutinas realizadas</p>
-                  </div>
-                </div>
-                <span id="summaryActivityBadge"
-                  class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pendiente</span>
-              </div>
-
-              <!-- Racha actual y días entrenados esta semana -->
-              <div class="grid grid-cols-2 gap-3">
-                <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3">
-                  <div class="text-[11px] font-medium text-slate-500">Racha</div>
-                  <div class="flex items-baseline gap-1 mt-1">
-                    <span id="summaryCurrentStreak" class="text-2xl font-extrabold text-brand-700">0</span>
-                    <span class="text-xs font-semibold text-slate-400">días</span>
-                  </div>
-                  <div class="text-[10px] text-slate-400 mt-0.5">entrenados</div>
-                </div>
-
-                <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3">
-                  <div class="text-[11px] font-medium text-slate-500">Esta semana</div>
-                  <div class="flex items-baseline gap-1 mt-1">
-                    <span id="summaryWeeklyStreak" class="text-2xl font-extrabold text-water-700">0</span>
-                    <span class="text-xs font-semibold text-slate-400">/ 7</span>
-                  </div>
-                  <div class="text-[10px] text-slate-400 mt-0.5">Días entrenados</div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Tarjeta Último Chequeo Mensual de Salud -->
-          <div
-            class="bg-white rounded-3xl p-4 lg:p-5 shadow-sm border border-slate-200/70 space-y-3 h-full flex flex-col justify-between">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
+              <div class="space-y-2 border-t border-slate-100 pt-3">
                 <div>
-                  <h3 class="text-sm font-bold text-slate-800">Último Chequeo Mensual</h3>
-                  <p id="summaryLastCheckDate" class="text-[11px] text-slate-500">Sin registros aún</p>
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+                      </svg>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-800">Salud</h4>
+                  </div>
+                  <p id="summaryCyclePhase" class="mt-1 text-xs font-semibold text-rose-700">🌱 Fase sin registrar - Día
+                    —</p>
                 </div>
-                <span id="summaryRiskBadge"
-                  class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">—</span>
-              </div>
-
-              <div id="summaryMetricsGrid" class="grid grid-cols-3 gap-2 text-center">
-                <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
-                  <div class="text-[10px] font-semibold text-slate-400 uppercase">IMC</div>
-                  <div id="summaryImcVal" class="text-base font-extrabold text-slate-800 mt-0.5">--</div>
-                  <div id="summaryImcCat" class="text-[10px] text-slate-500 truncate">--</div>
-                </div>
-                <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
-                  <div class="text-[10px] font-semibold text-slate-400 uppercase">ICC</div>
-                  <div id="summaryIccVal" class="text-base font-extrabold text-slate-800 mt-0.5">--</div>
-                  <div class="text-[10px] text-slate-500">Cint/Cad</div>
-                </div>
-                <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
-                  <div class="text-[10px] font-semibold text-slate-400 uppercase">ICA</div>
-                  <div id="summaryIcaVal" class="text-base font-extrabold text-slate-800 mt-0.5">--</div>
-                  <div class="text-[10px] text-slate-500">Cint/Alt</div>
+                <div>
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[11px] font-semibold text-slate-600">Medicaciones de hoy</p>
+                    <p id="summaryMedicationCounts" class="text-[10px] text-slate-500"></p>
+                  </div>
+                  <div id="summaryMedicationList" class="mt-1.5 space-y-1.5" aria-live="polite"></div>
                 </div>
               </div>
             </div>
 
+            <!-- Tarjeta Último Chequeo Mensual de Salud -->
+            <div class="flex items-center justify-between pt-3">
+              <div>
+                <h3 class="text-xs font-bold text-slate-700">Último Chequeo Mensual</h3>
+                <p id="summaryLastCheckDate" class="text-[11px] text-slate-500">Sin registros aún</p>
+              </div>
+              <span id="summaryRiskBadge"
+                class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">—</span>
+            </div>
+
+            <div id="summaryMetricsGrid" class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
+                <div class="text-[10px] font-semibold text-slate-400 uppercase">IMC</div>
+                <div id="summaryImcVal" class="text-base font-extrabold text-slate-800 mt-0.5">--</div>
+                <div id="summaryImcCat" class="text-[10px] text-slate-500 truncate">--</div>
+              </div>
+              <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
+                <div class="text-[10px] font-semibold text-slate-400 uppercase">ICC</div>
+                <div id="summaryIccVal" class="text-base font-extrabold text-slate-800 mt-0.5">--</div>
+                <div class="text-[10px] text-slate-500">Cint/Cad</div>
+              </div>
+              <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
+                <div class="text-[10px] font-semibold text-slate-400 uppercase">ICA</div>
+                <div id="summaryIcaVal" class="text-base font-extrabold text-slate-800 mt-0.5">--</div>
+                <div class="text-[10px] text-slate-500">Cint/Alt</div>
+              </div>
+            </div>
             <p class="text-[11px] leading-relaxed text-slate-500 bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
               <strong>Nota orientativa:</strong> Estos índices permiten observar tendencias personales mes a mes, pero
               son referenciales y no reemplazan una evaluación médica profesional.
             </p>
+          </div>
+        </div>
+
+        <!-- Tarjeta Actividad & Rachas en Resumen -->
+        <div
+          class="bg-white rounded-3xl p-4 lg:p-5 shadow-sm border border-slate-200/70 space-y-3 h-full flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex min-w-0 items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.047 8.287 8.287 0 0 0 9 9.601a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-800">Actividad Física</h3>
+                  <p id="summaryRoutineName" class="break-words text-[11px] leading-snug text-slate-500">Rutinas
+                    realizadas</p>
+                </div>
+              </div>
+              <span id="summaryActivityBadge"
+                class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pendiente</span>
+            </div>
+
+            <!-- Racha actual y días entrenados esta semana -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3">
+                <div class="text-[11px] font-medium text-slate-500">Racha</div>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="summaryCurrentStreak" class="text-2xl font-extrabold text-brand-700">0</span>
+                  <span class="text-xs font-semibold text-slate-400">días</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">entrenados</div>
+              </div>
+
+              <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3">
+                <div class="text-[11px] font-medium text-slate-500">Esta semana</div>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="summaryWeeklyStreak" class="text-2xl font-extrabold text-water-700">0</span>
+                  <span class="text-xs font-semibold text-slate-400">/ 7</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Días entrenados</div>
+              </div>
+            </div>
           </div>
 
         </div>
@@ -265,12 +288,12 @@
       <!-- ========================================================= -->
       <!-- PESTAÑA 2: SALUD                                          -->
       <!-- ========================================================= -->
-      <section id="tab-salud" class="tab-content hidden space-y-4 lg:space-y-6">
+      <section id="tab-salud" class="tab-content hidden flex flex-col gap-4 lg:gap-6">
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <div class="contents">
 
           <!-- Control de Agua -->
-          <div class="lg:col-span-5 space-y-4 lg:space-y-6">
+          <div class="order-1 w-full space-y-4 lg:space-y-6">
 
             <!-- Bloque 1: Control de Ingesta de Agua (Tope 2500 ml) -->
             <div class="bg-white rounded-3xl p-5 lg:p-6 shadow-sm border border-slate-200/70">
@@ -330,13 +353,14 @@
           </div>
 
           <!-- Evaluación mensual e historial -->
-          <div class="lg:col-span-7 space-y-4 lg:space-y-6">
+          <div class="order-5 w-full space-y-4 lg:space-y-6">
             <div class="bg-white rounded-3xl p-5 lg:p-6 shadow-sm border border-slate-200/70 space-y-4">
               <div class="flex items-center justify-between gap-3">
                 <div>
                   <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Evaluación Mensual</span>
                   <h2 class="text-lg font-bold text-slate-900">IMC, ICC, ICA y Riesgo</h2>
-                  <p class="text-xs text-slate-500 mt-0.5">Registra tus medidas una vez al mes para calcular tus indicadores.</p>
+                  <p class="text-xs text-slate-500 mt-0.5">Registra tus medidas una vez al mes para calcular tus
+                    indicadores.</p>
                 </div>
                 <button type="button" id="openHealthMetricsModalBtn"
                   class="shrink-0 px-4 py-2.5 min-h-[44px] rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
@@ -349,7 +373,8 @@
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-slate-700">Riesgo metabólico y cardiovascular</span>
                   <span id="healthRiskTag"
-                    class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Sin datos</span>
+                    class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Sin
+                    datos</span>
                 </div>
                 <div class="grid grid-cols-3 gap-2.5 text-center">
                   <div class="bg-white p-2.5 rounded-xl border border-slate-100">
@@ -369,9 +394,9 @@
                   </div>
                 </div>
                 <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
-                    IMC = peso/altura² (OMS). ICA = cintura/altura (≥0,5: riesgo aumentado; ≥0,6: alto).
-                    ICC = cintura/cadera (mujer: &gt;0,85; hombre: ≥1,0: alto). Es orientativo, no un diagnóstico.
-                  </p>
+                  IMC = peso/altura² (OMS). ICA = cintura/altura (≥0,5: riesgo aumentado; ≥0,6: alto).
+                  ICC = cintura/cadera (mujer: &gt;0,85; hombre: ≥1,0: alto). Es orientativo, no un diagnóstico.
+                </p>
               </div>
             </div>
 
@@ -388,7 +413,8 @@
               <div class="p-5 lg:p-6 space-y-4">
                 <div class="flex items-start justify-between gap-3">
                   <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Evaluación Mensual</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Evaluación
+                      Mensual</span>
                     <h2 class="text-lg font-bold text-slate-900">Ingresa tus medidas</h2>
                     <p class="text-xs text-slate-500 mt-0.5">Completa los valores para calcular tus indicadores.</p>
                   </div>
@@ -398,7 +424,8 @@
 
                 <form id="healthMetricsForm" class="space-y-3.5">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sexo de referencia (para umbral ICC)</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sexo de referencia (para umbral
+                      ICC)</label>
                     <div class="grid grid-cols-2 gap-2.5">
                       <label class="cursor-pointer">
                         <input type="radio" name="bioSex" value="M" required class="peer sr-only">
@@ -419,17 +446,21 @@
 
                   <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3">
                     <div>
-                      <label for="inputHeight" class="block text-xs font-semibold text-slate-700 mb-1">Altura (cm)</label>
-                      <input id="inputHeight" type="number" step="0.1" min="100" max="250" required placeholder="Ej. 172"
+                      <label for="inputHeight" class="block text-xs font-semibold text-slate-700 mb-1">Altura
+                        (cm)</label>
+                      <input id="inputHeight" type="number" step="0.1" min="100" max="250" required
+                        placeholder="Ej. 172"
                         class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
                       <label for="inputWeight" class="block text-xs font-semibold text-slate-700 mb-1">Peso (kg)</label>
-                      <input id="inputWeight" type="number" step="0.1" min="30" max="300" required placeholder="Ej. 74.5"
+                      <input id="inputWeight" type="number" step="0.1" min="30" max="300" required
+                        placeholder="Ej. 74.5"
                         class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
-                      <label for="inputWaist" class="block text-xs font-semibold text-slate-700 mb-1">Cintura (cm)</label>
+                      <label for="inputWaist" class="block text-xs font-semibold text-slate-700 mb-1">Cintura
+                        (cm)</label>
                       <input id="inputWaist" type="number" step="0.1" min="40" max="200" required placeholder="Ej. 84"
                         class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
@@ -450,6 +481,203 @@
           </div>
 
         </div>
+
+        <div class="contents">
+          <div class="contents">
+            <section class="order-2 w-full bg-white rounded-3xl p-5 lg:p-6 shadow-sm border border-slate-200/70">
+              <div class="flex items-center justify-between mb-1">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-water-600">Calendario</span>
+                  <h2 class="text-lg font-bold text-slate-900">Ciclos y tomas</h2>
+                </div>
+              </div>
+
+              <section
+                class="order-2 w-full bg-white rounded-3xl p-3 lg:p-6 shadow-sm border border-slate-200/70 space-y-4">
+                <div class="flex items-center justify-end gap-3">
+                  <div class="flex items-center gap-2">
+                    <button type="button" id="healthCalendarPrevBtn" aria-label="Mes anterior"
+                      class="h-10 w-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold">‹</button>
+                    <span id="healthCalendarMonthTitle"
+                      class="min-w-28 text-center text-sm font-bold text-slate-700 capitalize"></span>
+                    <button type="button" id="healthCalendarNextBtn" aria-label="Mes siguiente"
+                      class="h-10 w-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold">›</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+                  <div>L</div>
+                  <div>M</div>
+                  <div>Mi</div>
+                  <div>J</div>
+                  <div>V</div>
+                  <div>S</div>
+                  <div>D</div>
+                </div>
+                <div id="healthCalendarGrid" class="grid grid-cols-7 gap-1.5 text-center"
+                  aria-label="Calendario de salud">
+                </div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-500">
+                  <span>🩸 Periodo</span><span>🌸 Ovulación estimada</span><span>💊 Medicación programada</span>
+                </div>
+                <div class="border-t border-slate-100 pt-3">
+                  <h3 id="healthSelectedDateTitle" class="text-sm font-bold text-slate-800"></h3>
+                  <div id="healthSelectedDateEntries" class="mt-2 space-y-2" aria-live="polite"></div>
+                </div>
+              </section>
+
+            </section>
+
+            <section
+              class="order-3 w-full bg-white rounded-3xl p-5 lg:p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Ciclo menstrual</span>
+                  <h2 class="text-lg font-bold text-slate-900">Seguimiento del ciclo</h2>
+                </div>
+                <button type="button" id="openCycleModalBtn"
+                  class="shrink-0 px-3 py-2.5 min-h-[44px] rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                  Registrar ciclo
+                </button>
+              </div>
+              <div id="currentCycleSummary" class="rounded-2xl bg-rose-50 border border-rose-100 p-4"
+                aria-live="polite">
+              </div>
+              <div id="cycleHistoryList" class="space-y-2" aria-live="polite"></div>
+              <p class="text-[10px] text-slate-500">La regularidad se estima con el intervalo entre inicios: 21–35 días
+                se
+                marca como regular. La ovulación y el próximo periodo son estimaciones.</p>
+            </section>
+
+            <section
+              class="order-4 w-full bg-white rounded-3xl p-5 lg:p-6 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Tratamientos</span>
+                  <h2 class="text-lg font-bold text-slate-900">Medicamentos</h2>
+                </div>
+                <button type="button" id="openMedicationModalBtn"
+                  class="shrink-0 px-3 py-2.5 min-h-[44px] rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+                  Añadir medicamento
+                </button>
+              </div>
+              <div id="medicationList" class="space-y-2.5" aria-live="polite"></div>
+              <p class="text-[11px] text-slate-500">Las marcas de tomas se guardan en este dispositivo y no sustituyen
+                las
+                indicaciones médicas.</p>
+            </section>
+          </div>
+
+        </div>
+
+        <dialog id="cycleModal"
+          class="w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto p-0 rounded-3xl bg-white shadow-2xl backdrop:bg-slate-950/50">
+          <div class="p-5 lg:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Ciclo menstrual</span>
+                <h2 class="text-lg font-bold text-slate-900">Registrar periodo</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Ingresa el primer y último día del sangrado.</p>
+              </div>
+              <button type="button" id="closeCycleModalBtn" aria-label="Cerrar"
+                class="shrink-0 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">✕</button>
+            </div>
+            <form id="cycleForm" class="space-y-3">
+              <div>
+                <label for="cycleStartDate" class="block text-xs font-semibold text-slate-700 mb-1">Inicio</label>
+                <input id="cycleStartDate" type="date" required
+                  class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+              </div>
+              <div>
+                <label for="cycleEndDate" class="block text-xs font-semibold text-slate-700 mb-1">Fin</label>
+                <input id="cycleEndDate" type="date" required
+                  class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+              </div>
+              <p id="cycleFormError" class="hidden text-xs font-semibold text-rose-700" role="alert"></p>
+              <button type="submit"
+                class="w-full py-3 min-h-[44px] rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">Guardar
+                periodo</button>
+            </form>
+          </div>
+        </dialog>
+
+        <dialog id="medicationModal"
+          class="w-[calc(100%-2rem)] max-w-xl max-h-[90vh] overflow-y-auto p-0 rounded-3xl bg-white shadow-2xl backdrop:bg-slate-950/50">
+          <div class="p-5 lg:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Tratamientos</span>
+                <h2 class="text-lg font-bold text-slate-900">Añadir medicamento</h2>
+              </div>
+              <button type="button" id="closeMedicationModalBtn" aria-label="Cerrar"
+                class="shrink-0 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">✕</button>
+            </div>
+            <form id="medicationForm" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="medicationName" class="block text-xs font-semibold text-slate-700 mb-1">Nombre</label>
+                  <input id="medicationName" type="text" maxlength="100" required placeholder="Nombre del medicamento"
+                    class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+                </div>
+                <div>
+                  <label for="medicationDose" class="block text-xs font-semibold text-slate-700 mb-1">Dosis</label>
+                  <input id="medicationDose" type="text" maxlength="80" required placeholder="Ej. 1 comprimido"
+                    class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+                </div>
+                <div>
+                  <label for="medicationStartDate" class="block text-xs font-semibold text-slate-700 mb-1">Fecha de
+                    primera
+                    toma</label>
+                  <input id="medicationStartDate" type="date" required
+                    class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+                </div>
+                <div>
+                  <label for="medicationStartTime" class="block text-xs font-semibold text-slate-700 mb-1">Hora de
+                    primera
+                    toma</label>
+                  <input id="medicationStartTime" type="time" required
+                    class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+                </div>
+                <div>
+                  <label for="medicationDurationType"
+                    class="block text-xs font-semibold text-slate-700 mb-1">Duración</label>
+                  <select id="medicationDurationType" required
+                    class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+                    <option value="days">Días</option>
+                    <option value="months">Meses</option>
+                    <option value="ongoing">Sin finalización</option>
+                  </select>
+                </div>
+                <div id="medicationDurationValueWrap">
+                  <label for="medicationDurationValue"
+                    class="block text-xs font-semibold text-slate-700 mb-1">Cantidad</label>
+                  <input id="medicationDurationValue" type="number" min="1" max="3650" value="7" required
+                    class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+                </div>
+                <div>
+                  <label for="medicationIntervalType"
+                    class="block text-xs font-semibold text-slate-700 mb-1">Intervalo</label>
+                  <select id="medicationIntervalType" required
+                    class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+                    <option value="hours">Cada X horas</option>
+                    <option value="days">Cada X días</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="medicationIntervalValue"
+                    class="block text-xs font-semibold text-slate-700 mb-1">Cada</label>
+                  <input id="medicationIntervalValue" type="number" min="1" max="24" value="8" required
+                    class="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 text-sm">
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500">La hora ingresada es la primera toma; luego se repite según el
+                intervalo
+                y hasta completar la duración.</p>
+              <button type="submit"
+                class="w-full py-3 min-h-[44px] rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm">Guardar
+                medicamento</button>
+            </form>
+          </div>
+        </dialog>
 
       </section>
 
@@ -539,13 +767,17 @@
             <!-- Rutinas del día seleccionado -->
             <div class="bg-white rounded-3xl p-5 lg:p-6 shadow-sm border border-slate-200/70 space-y-3.5">
               <div>
-                <span id="selectedRoutineDateLabel" class="text-[11px] font-bold tracking-wider text-brand-600">Hoy</span>
+                <span id="selectedRoutineDateLabel"
+                  class="text-[11px] font-bold tracking-wider text-brand-600">Hoy</span>
                 <h2 id="selectedRoutineDateTitle" class="text-lg font-bold text-slate-900">Rutinas programadas</h2>
               </div>
 
               <p id="todayScheduledRoutines" class="text-[11px] text-slate-500" aria-live="polite"></p>
-              <div id="noScheduledRoutineMessage" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-                <p id="noScheduledRoutineText" class="text-xs leading-relaxed text-slate-600">Descanso. Si entrenaste igual, registra tu entrenamiento y el día se marcará como completo.</p>
+              <div id="noScheduledRoutineMessage"
+                class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+                <p id="noScheduledRoutineText" class="text-xs leading-relaxed text-slate-600">Descanso. Si entrenaste
+                  igual,
+                  registra tu entrenamiento y el día se marcará como completo.</p>
               </div>
               <div id="todayRoutinesList" class="space-y-3">
                 <!-- Rutinas del día seleccionado generadas por JS -->
@@ -557,10 +789,13 @@
                 </button>
                 <div id="routineFormInlineContainer" class="hidden pt-1"></div>
               </div>
-              <details id="otherRoutinesSection" class="group hidden rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-slate-700">
+              <details id="otherRoutinesSection"
+                class="group hidden rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
+                <summary
+                  class="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-slate-700">
                   <span>Otras rutinas (<span id="otherRoutinesCount">0</span>)</span>
-                  <svg class="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg class="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" fill="none"
+                    stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
                   </svg>
                 </summary>
@@ -591,7 +826,8 @@
                   </div>
                   <div id="routineFormModalContainer">
                     <form id="newRoutineForm" class="space-y-3">
-                      <h3 id="routineFormInlineTitle" class="hidden text-sm font-bold text-slate-800">Registrar entrenamiento</h3>
+                      <h3 id="routineFormInlineTitle" class="hidden text-sm font-bold text-slate-800">Registrar
+                        entrenamiento</h3>
                       <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre de la rutina</label>
                         <input id="routineNameInput" type="text" required placeholder="Ej. Fuerza Tren Superior 30 min"
@@ -600,44 +836,52 @@
                       <fieldset id="routineDaysFieldset">
                         <legend class="block text-xs font-semibold text-slate-700 mb-2">Días programados</legend>
                         <div class="flex flex-nowrap items-center gap-2">
-                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox" name="routineDays" value="1"> L</label>
-                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox" name="routineDays" value="2"> M</label>
-                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox" name="routineDays" value="3"> Mi</label>
-                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox" name="routineDays" value="4"> J</label>
-                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox" name="routineDays" value="5"> V</label>
-                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox" name="routineDays" value="6"> S</label>
-                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox" name="routineDays" value="7"> D</label>
+                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox"
+                              name="routineDays" value="1"> L</label>
+                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox"
+                              name="routineDays" value="2"> M</label>
+                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox"
+                              name="routineDays" value="3"> Mi</label>
+                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox"
+                              name="routineDays" value="4"> J</label>
+                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox"
+                              name="routineDays" value="5"> V</label>
+                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox"
+                              name="routineDays" value="6"> S</label>
+                          <label class="flex items-center gap-1 text-[11px] text-slate-600"><input type="checkbox"
+                              name="routineDays" value="7"> D</label>
                         </div>
                       </fieldset>
                       <div>
                         <label class="block text-xs font-semibold text-amber-700 mb-1">1. Calentamiento</label>
                         <textarea id="routineWarmupInput" rows="5" required
-                          placeholder="Ej. 5 min movilidad articular y jumping jacks"
-                          style="resize: vertical"
+                          placeholder="Ej. 5 min movilidad articular y jumping jacks" style="resize: vertical"
                           class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
                       </div>
                       <div>
-                        <label class="block text-xs font-semibold text-brand-700 mb-1">2. Ejercicio (Bloque Principal)</label>
+                        <label class="block text-xs font-semibold text-brand-700 mb-1">2. Ejercicio (Bloque
+                          Principal)</label>
                         <textarea id="routineMainInput" rows="10" required
-                          placeholder="Ej. 3x12 flexiones, 3x15 sentadillas, 3x30s plancha"
-                          style="resize: vertical"
+                          placeholder="Ej. 3x12 flexiones, 3x15 sentadillas, 3x30s plancha" style="resize: vertical"
                           class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
                       </div>
                       <div>
                         <label class="block text-xs font-semibold text-water-700 mb-1">3. Enfriamiento</label>
                         <textarea id="routineCooldownInput" rows="5" required
-                          placeholder="Ej. 5 min estiramientos suaves y respiración"
-                          style="resize: vertical"
+                          placeholder="Ej. 5 min estiramientos suaves y respiración" style="resize: vertical"
                           class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
                       </div>
                       <div id="routineEntryTimeInputs" class="hidden grid min-w-0 grid-cols-2 gap-3">
                         <div class="min-w-0">
-                          <label for="routineEntryStartTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Hora de inicio</label>
+                          <label for="routineEntryStartTimeInput"
+                            class="block text-xs font-semibold text-slate-700 mb-1">Hora de inicio</label>
                           <input id="routineEntryStartTimeInput" type="time" disabled
                             class="block w-full max-w-full min-w-0 min-h-[45px] box-border px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800">
                         </div>
                         <div class="min-w-0">
-                          <label for="routineEntryEndTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Hora de fin</label>
+                          <label for="routineEntryEndTimeInput"
+                            class="block text-xs font-semibold text-slate-700 mb-1">Hora
+                            de fin</label>
                           <input id="routineEntryEndTimeInput" type="time" disabled
                             class="block w-full max-w-full min-w-0 min-h-[45px] box-border px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800">
                         </div>
@@ -675,12 +919,14 @@
                   </div>
                   <div class="grid min-w-0 grid-cols-2 gap-3">
                     <div class="min-w-0">
-                      <label for="routineStartTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Hora de inicio</label>
+                      <label for="routineStartTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Hora de
+                        inicio</label>
                       <input id="routineStartTimeInput" type="time" required
                         class="block w-full max-w-full min-w-0 min-h-[44px] box-border px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800">
                     </div>
                     <div class="min-w-0">
-                      <label for="routineEndTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Hora de fin</label>
+                      <label for="routineEndTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Hora de
+                        fin</label>
                       <input id="routineEndTimeInput" type="time" required
                         class="block w-full max-w-full min-w-0 min-h-[44px] box-border px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800">
                     </div>
@@ -727,8 +973,6 @@
           </div>
 
       </section>
-
-    </main>
 
     </main>
 
