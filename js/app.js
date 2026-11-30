@@ -215,7 +215,12 @@ async function loadState(activityData) {
     const parsed = JSON.parse(raw);
     parsed.waterHistory = Array.isArray(parsed.waterHistory) ? parsed.waterHistory : [];
     parsed.healthRecords = (parsed.healthRecords || []).map(recalculateHealthRecord);
-    parsed.menstrualCycles = Array.isArray(parsed.menstrualCycles) ? parsed.menstrualCycles : [];
+    parsed.menstrualCycles = Array.isArray(parsed.menstrualCycles)
+      ? parsed.menstrualCycles.map(cycle => ({
+          ...cycle,
+          active: cycle.active === true
+        }))
+      : [];
     parsed.medications = Array.isArray(parsed.medications) ? parsed.medications : [];
     parsed.medicationLogs = parsed.medicationLogs && typeof parsed.medicationLogs === 'object'
       ? parsed.medicationLogs
@@ -467,6 +472,14 @@ function getSortedMenstrualCycles() {
   return [...appState.menstrualCycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
+function getCycleEndKey(cycle) {
+  return cycle.active ? getLocalDateKey() : cycle.endDate;
+}
+
+function isDateInMenstrualCycle(cycle, dateKey) {
+  return dateKey >= cycle.startDate && dateKey <= getCycleEndKey(cycle);
+}
+
 function getCycleForecast() {
   const cycles = getSortedMenstrualCycles();
   if (!cycles.length) return null;
@@ -482,7 +495,7 @@ function getCycleForecast() {
   const nextPeriod = addDateDays(parseDateKey(latestCycle.startDate), averageLength);
   const periodDuration = getDateDifferenceInDays(
     parseDateKey(latestCycle.startDate),
-    parseDateKey(latestCycle.endDate)
+    parseDateKey(getCycleEndKey(latestCycle))
   ) + 1;
 
   return {
@@ -562,7 +575,7 @@ function getCurrentCycleStatus(forecast = getCycleForecast()) {
   const cycleDay = getDateDifferenceInDays(parseDateKey(currentCycle.startDate), parseDateKey(today)) + 1;
   const currentBleedingDays = getDateDifferenceInDays(
     parseDateKey(currentCycle.startDate),
-    parseDateKey(currentCycle.endDate)
+    parseDateKey(getCycleEndKey(currentCycle))
   ) + 1;
   const estimatedOvulationDay = forecast.averageLength - 13;
   let phase;
@@ -666,10 +679,10 @@ function renderCycleHistory() {
     return;
   }
 
-  container.innerHTML = cycles.map(cycle => {
+  const renderCycles = items => items.map(cycle => {
     const bleedingDays = getDateDifferenceInDays(
       parseDateKey(cycle.startDate),
-      parseDateKey(cycle.endDate)
+      parseDateKey(getCycleEndKey(cycle))
     ) + 1;
     const nextCycle = getSortedMenstrualCycles().find(item => item.startDate > cycle.startDate);
     const cycleLength = nextCycle
@@ -689,19 +702,34 @@ function renderCycleHistory() {
       <div class="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/70 bg-slate-50 p-3">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-xs font-bold text-slate-800">${formatHealthRecordDate(cycle.startDate)} – ${formatHealthRecordDate(cycle.endDate)}</span>
+            <span class="text-xs font-bold text-slate-800">${formatHealthRecordDate(cycle.startDate)} – ${cycle.active ? 'Activo' : formatHealthRecordDate(cycle.endDate)}</span>
+            ${cycle.active ? '<span class="rounded-full px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800">Activo</span>' : ''}
             ${cycleLength !== null ? `<span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}">${regularity}</span>` : ''}
           </div>
           <p class="mt-1 text-[11px] text-slate-500">${bleedingDays} ${bleedingDays === 1 ? 'día' : 'días'} de periodo · ${cycleLengthText}</p>
         </div>
-        <button type="button" data-delete-cycle="${escapeHtml(cycle.id)}" aria-label="Eliminar periodo"
-          class="shrink-0 rounded-xl p-2 text-xs font-bold text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">✕</button>
+        <div class="flex shrink-0 items-center gap-1">
+          ${cycle.active ? `<button type="button" data-finalize-cycle="${escapeHtml(cycle.id)}" class="rounded-xl px-2.5 py-2 text-[10px] font-bold text-rose-700 transition hover:bg-rose-100">Finalizar periodo</button>` : ''}
+          <button type="button" data-delete-cycle="${escapeHtml(cycle.id)}" aria-label="Eliminar periodo"
+            class="rounded-xl p-2 text-xs font-bold text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">✕</button>
+        </div>
       </div>`;
   }).join('');
+  const recentCycles = cycles.slice(0, 3);
+  const olderCycles = cycles.slice(3);
+  container.innerHTML = `
+    <div class="space-y-2">${renderCycles(recentCycles)}</div>
+    ${olderCycles.length ? `
+      <details class="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+        <summary class="cursor-pointer text-xs font-semibold text-rose-700">Ver más (${olderCycles.length} ${olderCycles.length === 1 ? 'periodo' : 'periodos'})</summary>
+        <div class="mt-2 space-y-2">${renderCycles(olderCycles)}</div>
+      </details>
+    ` : ''}
+  `;
 }
 
 function getHealthCalendarMarkers(dateKey, forecast) {
-  const period = appState.menstrualCycles.some(cycle => dateKey >= cycle.startDate && dateKey <= cycle.endDate);
+  const period = appState.menstrualCycles.some(cycle => isDateInMenstrualCycle(cycle, dateKey));
   const predictedPeriod = Boolean(forecast &&
     dateKey >= forecast.nextPeriodKey &&
     dateKey < getLocalDateKey(addDateDays(parseDateKey(forecast.nextPeriodKey), forecast.periodDuration)));
@@ -759,9 +787,17 @@ function renderHealthSelectedDate() {
     year: 'numeric'
   });
   const entries = [];
-  const actualCycle = appState.menstrualCycles.find(cycle => dateKey >= cycle.startDate && dateKey <= cycle.endDate);
+  const actualCycle = appState.menstrualCycles.find(cycle => isDateInMenstrualCycle(cycle, dateKey));
   if (actualCycle) {
-    entries.push('<div class="rounded-xl border border-rose-100 bg-rose-50 p-3 text-xs font-semibold text-rose-800">🩸 Periodo registrado</div>');
+    entries.push(`
+      <div class="rounded-xl border border-rose-100 bg-rose-50 p-3">
+        <p class="text-xs font-semibold text-rose-800">🩸 ${actualCycle.active ? 'Periodo activo' : 'Periodo registrado'}</p>
+        ${actualCycle.active ? `
+          <button type="button" data-finalize-cycle="${escapeHtml(actualCycle.id)}"
+            class="mt-2 w-full rounded-xl bg-rose-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700">
+            Finalizar periodo
+          </button>` : ''}
+      </div>`);
   } else if (forecast && dateKey >= forecast.nextPeriodKey &&
     dateKey < getLocalDateKey(addDateDays(parseDateKey(forecast.nextPeriodKey), forecast.periodDuration))) {
     entries.push('<div class="rounded-xl border border-rose-100 bg-rose-50 p-3 text-xs font-semibold text-rose-800">🩸 Periodo estimado</div>');
@@ -813,14 +849,14 @@ function markMenstrualDay(dateKey) {
     showToast('No puedes marcar un día futuro como menstruación.', 'warn');
     return;
   }
-  if (appState.menstrualCycles.some(cycle => dateKey >= cycle.startDate && dateKey <= cycle.endDate)) {
+  if (appState.menstrualCycles.some(cycle => isDateInMenstrualCycle(cycle, dateKey))) {
     showToast('Ese día ya está marcado como menstruación.', 'warn');
     return;
   }
 
   const cycles = getSortedMenstrualCycles();
   const previousCycle = cycles.find(cycle =>
-    getLocalDateKey(addDateDays(parseDateKey(cycle.endDate), 1)) === dateKey
+    getLocalDateKey(addDateDays(parseDateKey(getCycleEndKey(cycle)), 1)) === dateKey
   );
   const nextCycle = cycles.find(cycle =>
     getLocalDateKey(addDateDays(parseDateKey(cycle.startDate), -1)) === dateKey
@@ -828,6 +864,7 @@ function markMenstrualDay(dateKey) {
 
   if (previousCycle && nextCycle) {
     previousCycle.endDate = nextCycle.endDate;
+    previousCycle.active = previousCycle.active || nextCycle.active;
     appState.menstrualCycles = cycles.filter(cycle => cycle.id !== nextCycle.id);
   } else if (previousCycle) {
     previousCycle.endDate = dateKey;
@@ -837,13 +874,25 @@ function markMenstrualDay(dateKey) {
     appState.menstrualCycles.push({
       id: `cycle-${Date.now()}`,
       startDate: dateKey,
-      endDate: dateKey
+      endDate: dateKey,
+      active: true
     });
   }
 
   saveState(appState);
   renderAll();
   showToast('Día de menstruación registrado');
+}
+
+function finalizeMenstrualCycle(cycleId) {
+  const cycle = appState.menstrualCycles.find(item => item.id === cycleId);
+  if (!cycle || !cycle.active) return;
+
+  cycle.endDate = getCycleEndKey(cycle);
+  cycle.active = false;
+  saveState(appState);
+  renderAll();
+  showToast('Periodo finalizado');
 }
 
 function renderHealthTracker() {
@@ -913,7 +962,9 @@ cycleForm.addEventListener('submit', event => {
   const startDate = document.getElementById('cycleStartDate').value;
   const endDate = document.getElementById('cycleEndDate').value;
   const error = document.getElementById('cycleFormError');
-  const overlap = appState.menstrualCycles.some(cycle => startDate <= cycle.endDate && endDate >= cycle.startDate);
+  const overlap = appState.menstrualCycles.some(cycle =>
+    startDate <= getCycleEndKey(cycle) && endDate >= cycle.startDate
+  );
   if (startDate > endDate || endDate > getLocalDateKey() || overlap) {
     error.textContent = overlap
       ? 'Este periodo se superpone con otro registro.'
@@ -936,6 +987,12 @@ cycleForm.addEventListener('submit', event => {
 });
 
 document.getElementById('cycleHistoryList').addEventListener('click', event => {
+  const finalizeButton = event.target.closest('[data-finalize-cycle]');
+  if (finalizeButton) {
+    finalizeMenstrualCycle(finalizeButton.dataset.finalizeCycle);
+    return;
+  }
+
   const button = event.target.closest('[data-delete-cycle]');
   if (!button) return;
   appState.menstrualCycles = appState.menstrualCycles.filter(cycle => cycle.id !== button.dataset.deleteCycle);
@@ -1021,6 +1078,12 @@ document.getElementById('medicationList').addEventListener('click', event => {
 });
 
 document.getElementById('healthSelectedDateEntries').addEventListener('click', event => {
+  const finalizeButton = event.target.closest('[data-finalize-cycle]');
+  if (finalizeButton) {
+    finalizeMenstrualCycle(finalizeButton.dataset.finalizeCycle);
+    return;
+  }
+
   const menstrualButton = event.target.closest('[data-mark-menstrual-day]');
   if (menstrualButton) {
     markMenstrualDay(menstrualButton.dataset.markMenstrualDay);
