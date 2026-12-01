@@ -153,6 +153,8 @@ function financeValidateBackup(data) {
     if (!card || typeof card.id !== 'string' || !card.id ||
       typeof card.name !== 'string' || !card.name.trim() ||
       !Number.isSafeInteger(card.limit) || card.limit <= 0 ||
+      (card.openingDebt !== undefined &&
+        (!Number.isSafeInteger(card.openingDebt) || card.openingDebt < 0 || card.openingDebt > card.limit)) ||
       !financeValidMonth(card.createdMonth) || uniqueIds.has(card.id)) return false;
     uniqueIds.add(card.id);
   }
@@ -222,7 +224,10 @@ function financeLoad() {
     }
     financeState = {
       accounts: stored.accounts,
-      cards: stored.cards,
+      cards: stored.cards.map(card => ({
+        ...card,
+        openingDebt: card.openingDebt ?? 0
+      })),
       fixedExpenses: stored.fixedExpenses,
       transactions: stored.transactions,
       closures: stored.closures
@@ -278,6 +283,39 @@ function financeAccountBalance(accountId, throughDate) {
   }, account.openingBalance);
 }
 
+function financeAccountMinimumBalance(accountId, openingBalance) {
+  const transactions = financeState.transactions
+    .map((transaction, index) => ({ transaction, index }))
+    .filter(({ transaction }) =>
+      transaction.accountId === accountId ||
+      transaction.fromAccountId === accountId ||
+      transaction.toAccountId === accountId
+    )
+    .sort((left, right) =>
+      left.transaction.date.localeCompare(right.transaction.date) || left.index - right.index
+    );
+  let minimum = openingBalance;
+  let balance = openingBalance;
+  transactions.forEach(({ transaction }) => {
+    if (transaction.type === 'income') balance += transaction.amount;
+    if (['expense', 'fixedPayment', 'cardPayment'].includes(transaction.type)) balance -= transaction.amount;
+    if (transaction.type === 'transfer') {
+      if (transaction.fromAccountId === accountId) balance -= transaction.amount;
+      if (transaction.toAccountId === accountId) balance += transaction.amount;
+    }
+    minimum = Math.min(minimum, balance);
+  });
+  return minimum;
+}
+
+function financeAccountHasHistory(accountId) {
+  return financeState.transactions.some(transaction =>
+    transaction.accountId === accountId ||
+    transaction.fromAccountId === accountId ||
+    transaction.toAccountId === accountId
+  );
+}
+
 function financeCardDebt(cardId, throughDate) {
   const card = financeFindCard(cardId);
   if (!card || card.createdMonth > throughDate.slice(0, 7)) return 0;
@@ -286,7 +324,36 @@ function financeCardDebt(cardId, throughDate) {
     if (transaction.type === 'expense' && transaction.cardId === cardId) return debt + transaction.amount;
     if (transaction.type === 'cardPayment' && transaction.cardId === cardId) return debt - transaction.amount;
     return debt;
-  }, 0);
+  }, card.openingDebt ?? 0);
+}
+
+function financeCardDebtRange(cardId, openingDebt) {
+  const transactions = financeState.transactions
+    .map((transaction, index) => ({ transaction, index }))
+    .filter(({ transaction }) =>
+      (transaction.type === 'expense' || transaction.type === 'cardPayment') &&
+      transaction.cardId === cardId
+    )
+    .sort((left, right) =>
+      left.transaction.date.localeCompare(right.transaction.date) || left.index - right.index
+    );
+  let minimum = openingDebt;
+  let maximum = openingDebt;
+  let debt = openingDebt;
+  transactions.forEach(({ transaction }) => {
+    debt += transaction.type === 'expense' ? transaction.amount : -transaction.amount;
+    minimum = Math.min(minimum, debt);
+    maximum = Math.max(maximum, debt);
+  });
+  return { minimum, maximum };
+}
+
+function financeHasClosedHistory(createdMonth) {
+  return financeState.closures.some(closure => closure.month >= createdMonth);
+}
+
+function financeCardHasHistory(cardId) {
+  return financeState.transactions.some(transaction => transaction.cardId === cardId);
 }
 
 function financeSummary(month) {
@@ -343,10 +410,16 @@ function financeRenderAccounts() {
   const cutoff = financeCutoff(month);
   const typeNames = { bank: 'Banco', cash: 'Efectivo', savings: 'Ahorro' };
   financeRenderLimitedList('financeAccountsList', 'accounts', [...financeState.accounts].reverse(), account => `
-      <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
-        <div class="min-w-0"><p class="truncate text-xs font-bold text-slate-800">${financeEscape(account.name)}</p>
-        <p class="text-[10px] text-slate-500">${typeNames[account.type]}</p></div>
-        <strong class="shrink-0 text-xs ${account.type === 'savings' ? 'text-sky-700' : 'text-slate-800'}">${financeMoney(financeAccountBalance(account.id, cutoff))}</strong>
+      <div class="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0"><p class="truncate text-xs font-bold text-slate-800">${financeEscape(account.name)}</p>
+          <p class="text-[10px] text-slate-500">${typeNames[account.type]}</p></div>
+          <strong class="shrink-0 text-xs ${account.type === 'savings' ? 'text-sky-700' : 'text-slate-800'}">${financeMoney(financeAccountBalance(account.id, cutoff))}</strong>
+        </div>
+        <div class="mt-2 flex justify-end gap-3">
+          <button type="button" data-edit-account="${financeEscape(account.id)}" class="text-[10px] font-bold text-brand-700">Editar</button>
+          <button type="button" data-delete-account="${financeEscape(account.id)}" class="text-[10px] font-bold text-rose-700">Eliminar</button>
+        </div>
       </div>`,
   'Todavía no hay cuentas registradas.');
 }
@@ -360,6 +433,10 @@ function financeRenderCards() {
         <span class="text-[10px] font-semibold text-slate-500">Límite ${financeMoney(card.limit)}</span></div>
         <div class="mt-1 flex justify-between text-[10px]"><span class="text-rose-700">Utilizado ${financeMoney(debt)}</span>
         <span class="font-bold text-emerald-700">Disponible ${financeMoney(card.limit - debt)}</span></div>
+        <div class="mt-2 flex justify-end gap-3">
+          <button type="button" data-edit-card="${financeEscape(card.id)}" class="text-[10px] font-bold text-brand-700">Editar</button>
+          <button type="button" data-delete-card="${financeEscape(card.id)}" class="text-[10px] font-bold text-rose-700">Eliminar</button>
+        </div>
       </div>`;
     },
     'Todavía no hay tarjetas registradas.');
@@ -487,6 +564,88 @@ function financeBindForm(id, handler) {
   });
 }
 
+function financePrepareAccountForm(account) {
+  const form = document.getElementById('financeAccountForm');
+  const hasClosedHistory = account && financeHasClosedHistory(account.createdMonth);
+  form.reset();
+  form.elements.namedItem('accountId').value = account?.id ?? '';
+  if (account) {
+    form.elements.namedItem('name').value = account.name;
+    form.elements.namedItem('type').value = account.type;
+    form.elements.namedItem('balance').value = account.openingBalance;
+  }
+  form.elements.namedItem('type').disabled = Boolean(hasClosedHistory);
+  form.elements.namedItem('balance').disabled = Boolean(hasClosedHistory);
+  document.getElementById('financeAccountModalTitle').textContent = account ? 'Editar cuenta' : 'Agregar cuenta';
+  document.getElementById('financeAccountSubmit').textContent = account ? 'Guardar cambios' : 'Agregar cuenta';
+  document.getElementById('financeAccountEditNotice').classList.toggle('hidden', !hasClosedHistory);
+}
+
+function financePrepareCardForm(card) {
+  const form = document.getElementById('financeCardForm');
+  const hasClosedHistory = card && financeHasClosedHistory(card.createdMonth);
+  form.reset();
+  form.elements.namedItem('cardId').value = card?.id ?? '';
+  if (card) {
+    form.elements.namedItem('name').value = card.name;
+    form.elements.namedItem('limit').value = card.limit;
+    form.elements.namedItem('openingDebt').value = card.openingDebt ?? 0;
+  }
+  form.elements.namedItem('limit').disabled = Boolean(hasClosedHistory);
+  form.elements.namedItem('openingDebt').disabled = Boolean(hasClosedHistory);
+  document.getElementById('financeCardModalTitle').textContent = card ? 'Editar tarjeta' : 'Agregar tarjeta';
+  document.getElementById('financeCardSubmit').textContent = card ? 'Guardar cambios' : 'Agregar tarjeta';
+  document.getElementById('financeCardEditNotice').classList.toggle('hidden', !hasClosedHistory);
+}
+
+function financeDeleteAccount(account) {
+  if (financeHasClosedHistory(account.createdMonth)) {
+    financeNotice('No se puede eliminar una cuenta que forma parte de meses cerrados.', 'warn');
+    return;
+  }
+  if (financeAccountHasHistory(account.id)) {
+    financeNotice('No se puede eliminar una cuenta con movimientos asociados.', 'warn');
+    return;
+  }
+  if (account.openingBalance !== 0) {
+    financeNotice('No se puede eliminar una cuenta con saldo distinto de cero. Transfiere el saldo o edítalo a cero.', 'warn');
+    return;
+  }
+  if (!window.confirm(`¿Eliminar la cuenta "${account.name}"?`)) return;
+  const index = financeState.accounts.indexOf(account);
+  financeState.accounts.splice(index, 1);
+  if (!financeSave()) {
+    financeState.accounts.splice(index, 0, account);
+    return;
+  }
+  financeRender();
+  financeNotice('Cuenta eliminada.');
+}
+
+function financeDeleteCard(card) {
+  if (financeHasClosedHistory(card.createdMonth)) {
+    financeNotice('No se puede eliminar una tarjeta que forma parte de meses cerrados.', 'warn');
+    return;
+  }
+  if (financeCardHasHistory(card.id)) {
+    financeNotice('No se puede eliminar una tarjeta con movimientos asociados.', 'warn');
+    return;
+  }
+  if ((card.openingDebt ?? 0) !== 0) {
+    financeNotice('No se puede eliminar una tarjeta con deuda. Edita la deuda a cero antes de eliminarla.', 'warn');
+    return;
+  }
+  if (!window.confirm(`¿Eliminar la tarjeta "${card.name}"?`)) return;
+  const index = financeState.cards.indexOf(card);
+  financeState.cards.splice(index, 1);
+  if (!financeSave()) {
+    financeState.cards.splice(index, 0, card);
+    return;
+  }
+  financeRender();
+  financeNotice('Tarjeta eliminada.');
+}
+
 function financeHandleMonthChange() {
   if (!financeValidMonth(financeSelectedMonth())) {
     financeSetMonth(financeCurrentMonth);
@@ -500,9 +659,39 @@ financeMonthInput.addEventListener('change', financeHandleMonthChange);
 financeYearInput.addEventListener('change', financeHandleMonthChange);
 
 document.addEventListener('click', event => {
+  const editAccountButton = event.target.closest('[data-edit-account]');
+  if (editAccountButton) {
+    const account = financeFindAccount(editAccountButton.dataset.editAccount);
+    if (!account) return;
+    financePrepareAccountForm(account);
+    document.getElementById('financeAccountModal').showModal();
+    return;
+  }
+  const deleteAccountButton = event.target.closest('[data-delete-account]');
+  if (deleteAccountButton) {
+    const account = financeFindAccount(deleteAccountButton.dataset.deleteAccount);
+    if (account) financeDeleteAccount(account);
+    return;
+  }
+  const editCardButton = event.target.closest('[data-edit-card]');
+  if (editCardButton) {
+    const card = financeFindCard(editCardButton.dataset.editCard);
+    if (!card) return;
+    financePrepareCardForm(card);
+    document.getElementById('financeCardModal').showModal();
+    return;
+  }
+  const deleteCardButton = event.target.closest('[data-delete-card]');
+  if (deleteCardButton) {
+    const card = financeFindCard(deleteCardButton.dataset.deleteCard);
+    if (card) financeDeleteCard(card);
+    return;
+  }
   const openButton = event.target.closest('[data-open-finance-modal]');
   if (openButton) {
     const modal = document.getElementById(openButton.dataset.openFinanceModal);
+    if (modal?.id === 'financeAccountModal') financePrepareAccountForm();
+    if (modal?.id === 'financeCardModal') financePrepareCardForm();
     if (modal && !modal.open) modal.showModal();
   }
   const closeButton = event.target.closest('[data-close-finance-modal]');
@@ -523,15 +712,42 @@ document.querySelectorAll('dialog[id^="finance"]').forEach(modal => {
 });
 
 financeBindForm('financeAccountForm', form => {
+  const accountId = financeGetRequired(form, 'accountId');
   const name = financeGetRequired(form, 'name');
   const type = financeGetRequired(form, 'type');
   const openingBalance = financePositiveAmount(financeGetRequired(form, 'balance'), true);
   const month = financeSelectedMonth();
-  if (!financeEnsureOpen(month)) return;
   if (!name || !['bank', 'cash', 'savings'].includes(type) || openingBalance === null) {
     financeNotice('Revisa el nombre, tipo y saldo inicial de la cuenta.', 'warn');
     return;
   }
+  if (accountId) {
+    const account = financeFindAccount(accountId);
+    if (!account) {
+      financeNotice('No se encontró la cuenta que quieres editar.', 'warn');
+      return;
+    }
+    if (financeHasClosedHistory(account.createdMonth) &&
+      (type !== account.type || openingBalance !== account.openingBalance)) {
+      financeNotice('No se puede cambiar el tipo o saldo inicial de una cuenta que forma parte de meses cerrados.', 'warn');
+      return;
+    }
+    if (financeAccountMinimumBalance(account.id, openingBalance) < 0) {
+      financeNotice('El saldo inicial no puede dejar la cuenta con saldo negativo en sus movimientos.', 'warn');
+      return;
+    }
+    const index = financeState.accounts.indexOf(account);
+    financeState.accounts[index] = { ...account, name, type, openingBalance };
+    if (!financeSave()) {
+      financeState.accounts[index] = account;
+      return false;
+    }
+    form.reset();
+    financeRender();
+    financeNotice('Cuenta actualizada.');
+    return true;
+  }
+  if (!financeEnsureOpen(month)) return;
   financeState.accounts.push({ id: financeId(), name, type, openingBalance, createdMonth: month });
   if (!financeSave()) {
     financeState.accounts.pop();
@@ -544,15 +760,44 @@ financeBindForm('financeAccountForm', form => {
 });
 
 financeBindForm('financeCardForm', form => {
+  const cardId = financeGetRequired(form, 'cardId');
   const name = financeGetRequired(form, 'name');
   const limit = financePositiveAmount(financeGetRequired(form, 'limit'));
+  const openingDebt = financePositiveAmount(financeGetRequired(form, 'openingDebt'), true);
   const month = financeSelectedMonth();
-  if (!financeEnsureOpen(month)) return;
-  if (!name || limit === null) {
-    financeNotice('Revisa el nombre y el límite de la tarjeta.', 'warn');
+  if (!name || limit === null || openingDebt === null || openingDebt > limit) {
+    financeNotice('Revisa el nombre, el límite y la deuda inicial. La deuda no puede superar el límite.', 'warn');
     return;
   }
-  financeState.cards.push({ id: financeId(), name, limit, createdMonth: month });
+  if (cardId) {
+    const card = financeFindCard(cardId);
+    if (!card) {
+      financeNotice('No se encontró la tarjeta que quieres editar.', 'warn');
+      return;
+    }
+    if (financeHasClosedHistory(card.createdMonth) &&
+      (limit !== card.limit || openingDebt !== (card.openingDebt ?? 0))) {
+      financeNotice('No se puede cambiar el límite o la deuda inicial de una tarjeta que forma parte de meses cerrados.', 'warn');
+      return;
+    }
+    const debtRange = financeCardDebtRange(card.id, openingDebt);
+    if (debtRange.minimum < 0 || debtRange.maximum > limit) {
+      financeNotice('El límite y la deuda inicial deben mantener la deuda de la tarjeta entre cero y el límite.', 'warn');
+      return;
+    }
+    const index = financeState.cards.indexOf(card);
+    financeState.cards[index] = { ...card, name, limit, openingDebt };
+    if (!financeSave()) {
+      financeState.cards[index] = card;
+      return false;
+    }
+    form.reset();
+    financeRender();
+    financeNotice('Tarjeta actualizada.');
+    return true;
+  }
+  if (!financeEnsureOpen(month)) return;
+  financeState.cards.push({ id: financeId(), name, limit, openingDebt, createdMonth: month });
   if (!financeSave()) {
     financeState.cards.pop();
     return false;
@@ -861,7 +1106,10 @@ document.getElementById('financeImportInput').addEventListener('change', async e
     const previousState = financeState;
     financeState = {
       accounts: parsed.accounts,
-      cards: parsed.cards,
+      cards: parsed.cards.map(card => ({
+        ...card,
+        openingDebt: card.openingDebt ?? 0
+      })),
       fixedExpenses: parsed.fixedExpenses,
       transactions: parsed.transactions,
       closures: parsed.closures
