@@ -386,6 +386,53 @@ function financeSummary(month) {
   };
 }
 
+function financeRenderOverview(month, summary) {
+  const savingsAccountIds = new Set(
+    financeState.accounts
+      .filter(account => account.type === 'savings' && account.createdMonth <= month)
+      .map(account => account.id)
+  );
+  const savingsThisMonth = financeState.transactions
+    .filter(transaction => transaction.date.startsWith(month))
+    .reduce((total, transaction) => {
+      if (transaction.type === 'income' && savingsAccountIds.has(transaction.accountId)) {
+        return total + transaction.amount;
+      }
+      if (['expense', 'fixedPayment', 'cardPayment'].includes(transaction.type) &&
+        savingsAccountIds.has(transaction.accountId)) {
+        return total - transaction.amount;
+      }
+      if (transaction.type === 'transfer') {
+        if (savingsAccountIds.has(transaction.fromAccountId)) total -= transaction.amount;
+        if (savingsAccountIds.has(transaction.toAccountId)) total += transaction.amount;
+      }
+      return total;
+    }, 0);
+  const savingsTarget = Math.round(summary.incomeTotal * 0.2);
+  const savingsProgress = savingsTarget > 0
+    ? Math.max(0, Math.round((savingsThisMonth / savingsTarget) * 100))
+    : 0;
+  const progressBarValue = Math.min(100, savingsProgress);
+  const fixedExpenses = financeState.fixedExpenses.filter(expense => expense.createdMonth <= month);
+  const paidFixedIds = new Set(
+    financeState.transactions
+      .filter(transaction => transaction.type === 'fixedPayment' && transaction.fixedMonth === month)
+      .map(transaction => transaction.fixedExpenseId)
+  );
+  const pendingFixedCount = fixedExpenses.filter(expense => !paidFixedIds.has(expense.id)).length;
+
+  document.getElementById('financeOverviewMonth').textContent = financeMonthLabel(month);
+  document.getElementById('financeOverviewAccountBalance').textContent = financeMoney(summary.accountTotal);
+  document.getElementById('financeOverviewSavingsAmount').textContent = financeMoney(savingsThisMonth);
+  document.getElementById('financeOverviewSavingsTarget').textContent =
+    `Meta 20% de ingresos: ${financeMoney(savingsTarget)}`;
+  document.getElementById('financeOverviewSavingsProgress').textContent = `${savingsProgress}%`;
+  document.getElementById('financeOverviewSavingsBar').style.width = `${progressBarValue}%`;
+  document.querySelector('[aria-label="Progreso de la meta de ahorro"]').setAttribute('aria-valuenow', progressBarValue);
+  document.getElementById('financeOverviewFixedCount').textContent =
+    `${pendingFixedCount}/${fixedExpenses.length}`;
+}
+
 function financeAccountOptions(filter = () => true) {
   const accounts = financeState.accounts.filter(filter);
   return `<option value="">Elegir cuenta</option>${accounts.map(account =>
@@ -513,7 +560,9 @@ function financeRenderClosures() {
 }
 
 function financeRender() {
-  const summary = financeSummary(financeSelectedMonth());
+  const month = financeSelectedMonth();
+  const summary = financeSummary(month);
+  financeRenderOverview(month, summary);
   document.getElementById('financeAccountTotal').textContent = financeMoney(summary.accountTotal);
   document.getElementById('financeSavingsTotal').textContent = financeMoney(summary.savingsTotal);
   document.getElementById('financeIncomeTotal').textContent = financeMoney(summary.incomeTotal);
