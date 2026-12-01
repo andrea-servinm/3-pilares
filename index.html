@@ -1007,83 +1007,79 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
-          <div class="space-y-4">
-            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
-              <div class="flex items-start justify-between gap-3">
-                <div>
+          <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
                 <h3 class="text-sm font-bold text-slate-900">Cuentas</h3>
                 <p class="text-[11px] text-slate-500">Registra bancos, efectivo y ahorros con su saldo inicial.</p>
-                </div>
-                <button type="button" data-open-finance-modal="financeAccountModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
               </div>
-              <div id="financeAccountsList" class="space-y-2" aria-live="polite"></div>
-            </article>
+              <button type="button" data-open-finance-modal="financeAccountModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
+            </div>
+            <div id="financeAccountsList" class="space-y-2" aria-live="polite"></div>
+          </article>
 
-            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                <h3 class="text-sm font-bold text-slate-900">Registrar movimiento</h3>
-                <p class="text-[11px] text-slate-500">Los gastos con tarjeta aumentan la deuda y cuentan como gasto del mes.</p>
-                </div>
-                <button type="button" data-open-finance-modal="financeMovementModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Registrar</button>
-              </div>
-            </article>
-
-            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                <h3 class="text-sm font-bold text-slate-900">Transferir entre cuentas</h3>
-                <p class="text-[11px] text-slate-500">Los traspasos no se cuentan como ingreso ni como gasto.</p>
-                </div>
-                <button type="button" data-open-finance-modal="financeTransferModal" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Transferir</button>
-              </div>
-            </article>
-
-            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                <h3 class="text-sm font-bold text-slate-900">Gastos fijos</h3>
-                <p class="text-[11px] text-slate-500">Cada gasto aparece pendiente cada mes y solo se debita al pagarlo.</p>
-                </div>
-                <button type="button" data-open-finance-modal="financeFixedModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
-              </div>
-              <div id="financeFixedList" class="space-y-2" aria-live="polite"></div>
-            </article>
-          </div>
-
-          <div class="space-y-4">
-            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
-              <div class="flex items-start justify-between gap-3">
-                <div>
+          <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
                 <h3 class="text-sm font-bold text-slate-900">Tarjetas de crédito</h3>
                 <p class="text-[11px] text-slate-500">El pago se registra en Movimientos, sin duplicar el gasto.</p>
-                </div>
-                <button type="button" data-open-finance-modal="financeCardModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
               </div>
-              <div id="financeCardsList" class="space-y-2" aria-live="polite"></div>
-            </article>
+              <button type="button" data-open-finance-modal="financeCardModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
+            </div>
+            <div id="financeCardsList" class="space-y-2" aria-live="polite"></div>
+          </article>
 
-            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
-              <div class="flex items-start justify-between gap-3">
-                <div>
+          <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Gastos fijos</h3>
+                <p class="text-[11px] text-slate-500">Cada gasto aparece pendiente cada mes y solo se debita al pagarlo.</p>
+              </div>
+              <button type="button" data-open-finance-modal="financeFixedModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
+            </div>
+            <div id="financeFixedList" class="space-y-2" aria-live="polite"></div>
+          </article>
+
+          <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Registrar movimiento</h3>
+                <p class="text-[11px] text-slate-500">Los gastos con tarjeta aumentan la deuda y cuentan como gasto del mes.</p>
+              </div>
+              <button type="button" data-open-finance-modal="financeMovementModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Registrar</button>
+            </div>
+          </article>
+
+          <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Transferir entre cuentas</h3>
+                <p class="text-[11px] text-slate-500">Los traspasos no se cuentan como ingreso ni como gasto.</p>
+              </div>
+              <button type="button" data-open-finance-modal="financeTransferModal" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Transferir</button>
+            </div>
+          </article>
+
+          <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="text-sm font-bold text-slate-900">Movimientos del mes</h3>
+              <span class="text-[10px] text-slate-400">Más recientes primero</span>
+            </div>
+            <div id="financeTransactionsList" class="space-y-2" aria-live="polite"></div>
+          </article>
+
+          <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
                 <h3 class="text-sm font-bold text-slate-900">Cierre de mes</h3>
                 <p id="financeClosureStatus" class="text-[11px] text-slate-500">Los saldos se trasladan al mes siguiente y los gastos fijos quedan pendientes.</p>
-                </div>
-                <button type="button" data-open-finance-modal="financeCloseModal" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Cerrar mes</button>
               </div>
-              <h4 class="text-xs font-bold text-slate-700">Historial de cierres</h4>
-              <div id="financeClosuresList" class="space-y-2" aria-live="polite"></div>
-            </article>
-          </div>
+              <button type="button" data-open-finance-modal="financeCloseModal" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Cerrar mes</button>
+            </div>
+            <h4 class="text-xs font-bold text-slate-700">Historial de cierres</h4>
+            <div id="financeClosuresList" class="space-y-2" aria-live="polite"></div>
+          </article>
         </div>
-
-        <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-3">
-          <div class="flex items-center justify-between gap-3">
-            <h3 class="text-sm font-bold text-slate-900">Movimientos del mes</h3>
-            <span class="text-[10px] text-slate-400">Más recientes primero</span>
-          </div>
-          <div id="financeTransactionsList" class="space-y-2" aria-live="polite"></div>
-        </article>
       </section>
 
       <dialog id="financeAccountModal" aria-labelledby="financeAccountModalTitle" class="w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
