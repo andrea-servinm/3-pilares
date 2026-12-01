@@ -958,21 +958,274 @@
       <!-- PESTAÑA 4: Finanzas                                      -->
       <!-- ========================================================= -->
       <section id="tab-finanzas" class="tab-content hidden space-y-4 lg:space-y-6">
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
-
-          <!-- Columna Izquierda: Rachas y Calendario -->
-          <div class="lg:col-span-5 bg-white rounded-3xl p-5 lg:p-6 shadow-sm border border-slate-200/70 space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Próximamente</span>
-                <h2 class="text-lg font-bold text-slate-900">En desarrollo</h2>
-              </div>
+        <div class="bg-white rounded-3xl p-5 lg:p-6 shadow-sm border border-slate-200/70 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Control financiero</span>
+            <h2 class="text-xl font-bold text-slate-900">Finanzas en guaraníes</h2>
+            <p class="text-xs text-slate-500 mt-1">Cuentas, gastos, tarjetas y cierres mensuales.</p>
+          </div>
+          <div class="ml-auto flex flex-wrap items-end justify-end gap-2">
+            <div class="flex items-end gap-2">
+              <label class="text-[10px] font-semibold text-slate-600">Mes
+                <select id="financeMonth" class="block mt-1 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800"></select>
+              </label>
+              <label class="text-[10px] font-semibold text-slate-600">Año
+                <select id="financeYear" class="block mt-1 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800"></select>
+              </label>
             </div>
+            <div class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1" aria-label="Respaldo de datos">
+              <button id="financeExportBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-bold shadow-sm">Exportar</button>
+              <label class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">
+                Importar
+                <input id="financeImportInput" type="file" accept=".json,application/json" class="sr-only">
+              </label>
+            </div>
+          </div>
+        </div>
 
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <article class="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">Saldo en cuentas</p>
+            <p id="financeAccountTotal" class="mt-1 text-base font-extrabold text-slate-900">Gs. 0</p>
+          </article>
+          <article class="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">Ahorros</p>
+            <p id="financeSavingsTotal" class="mt-1 text-base font-extrabold text-sky-700">Gs. 0</p>
+          </article>
+          <article class="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">Ingresos del mes</p>
+            <p id="financeIncomeTotal" class="mt-1 text-base font-extrabold text-emerald-700">Gs. 0</p>
+          </article>
+          <article class="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">Gastos totales</p>
+            <p id="financeExpenseTotal" class="mt-1 text-base font-extrabold text-rose-700">Gs. 0</p>
+          </article>
+          <article class="col-span-2 lg:col-span-1 bg-slate-900 rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-300">Saldo total al día</p>
+            <p id="financeNetTotal" class="mt-1 text-base font-extrabold text-white">Gs. 0</p>
+          </article>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
+          <div class="space-y-4">
+            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                <h3 class="text-sm font-bold text-slate-900">Cuentas</h3>
+                <p class="text-[11px] text-slate-500">Registra bancos, efectivo y ahorros con su saldo inicial.</p>
+                </div>
+                <button type="button" data-open-finance-modal="financeAccountModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
+              </div>
+              <div id="financeAccountsList" class="space-y-2" aria-live="polite"></div>
+            </article>
+
+            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                <h3 class="text-sm font-bold text-slate-900">Registrar movimiento</h3>
+                <p class="text-[11px] text-slate-500">Los gastos con tarjeta aumentan la deuda y cuentan como gasto del mes.</p>
+                </div>
+                <button type="button" data-open-finance-modal="financeMovementModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Registrar</button>
+              </div>
+            </article>
+
+            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                <h3 class="text-sm font-bold text-slate-900">Transferir entre cuentas</h3>
+                <p class="text-[11px] text-slate-500">Los traspasos no se cuentan como ingreso ni como gasto.</p>
+                </div>
+                <button type="button" data-open-finance-modal="financeTransferModal" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Transferir</button>
+              </div>
+            </article>
+
+            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                <h3 class="text-sm font-bold text-slate-900">Gastos fijos</h3>
+                <p class="text-[11px] text-slate-500">Cada gasto aparece pendiente cada mes y solo se debita al pagarlo.</p>
+                </div>
+                <button type="button" data-open-finance-modal="financeFixedModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
+              </div>
+              <div id="financeFixedList" class="space-y-2" aria-live="polite"></div>
+            </article>
           </div>
 
+          <div class="space-y-4">
+            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                <h3 class="text-sm font-bold text-slate-900">Tarjetas de crédito</h3>
+                <p class="text-[11px] text-slate-500">El pago se registra en Movimientos, sin duplicar el gasto.</p>
+                </div>
+                <button type="button" data-open-finance-modal="financeCardModal" class="shrink-0 px-3 py-2 rounded-xl bg-brand-50 text-brand-700 text-[11px] font-bold">+ Agregar</button>
+              </div>
+              <div id="financeCardsList" class="space-y-2" aria-live="polite"></div>
+            </article>
+
+            <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                <h3 class="text-sm font-bold text-slate-900">Cierre de mes</h3>
+                <p id="financeClosureStatus" class="text-[11px] text-slate-500">Los saldos se trasladan al mes siguiente y los gastos fijos quedan pendientes.</p>
+                </div>
+                <button type="button" data-open-finance-modal="financeCloseModal" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Cerrar mes</button>
+              </div>
+              <h4 class="text-xs font-bold text-slate-700">Historial de cierres</h4>
+              <div id="financeClosuresList" class="space-y-2" aria-live="polite"></div>
+            </article>
+          </div>
+        </div>
+
+        <article class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-sm font-bold text-slate-900">Movimientos del mes</h3>
+            <span class="text-[10px] text-slate-400">Más recientes primero</span>
+          </div>
+          <div id="financeTransactionsList" class="space-y-2" aria-live="polite"></div>
+        </article>
       </section>
+
+      <dialog id="financeAccountModal" aria-labelledby="financeAccountModalTitle" class="w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between"><h3 id="financeAccountModalTitle" class="text-base font-bold text-slate-900">Agregar cuenta</h3><button type="button" data-close-finance-modal class="h-9 w-9 rounded-full bg-slate-100 text-slate-600">✕</button></div>
+          <form id="financeAccountForm" class="grid grid-cols-2 gap-3">
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Nombre
+              <input name="name" required maxlength="60" placeholder="Ej. Banco familiar" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Tipo
+              <select name="type" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+                <option value="bank">Banco</option><option value="cash">Efectivo</option><option value="savings">Ahorro</option>
+              </select>
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Saldo inicial (Gs.)
+              <input name="balance" type="number" min="0" step="1" required value="0" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <button class="col-span-2 py-3 rounded-xl bg-brand-600 text-white text-sm font-bold">Agregar cuenta</button>
+          </form>
+        </div>
+      </dialog>
+
+      <dialog id="financeMovementModal" aria-labelledby="financeMovementModalTitle" class="w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between"><h3 id="financeMovementModalTitle" class="text-base font-bold text-slate-900">Registrar movimiento</h3><button type="button" data-close-finance-modal class="h-9 w-9 rounded-full bg-slate-100 text-slate-600">✕</button></div>
+          <form id="financeMovementForm" class="grid grid-cols-2 gap-3">
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Tipo de movimiento
+              <select name="type" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+                <option value="income">Ingreso</option><option value="expense">Gasto variable</option><option value="cardPayment">Pago de tarjeta</option>
+              </select>
+            </label>
+            <label id="financeMovementDescriptionWrap" class="col-span-2 text-xs font-semibold text-slate-600">Descripción
+              <input name="description" required maxlength="100" placeholder="Ej. Supermercado" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Monto (Gs.)
+              <input name="amount" type="number" min="1" step="1" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Fecha
+              <input name="date" type="date" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <label id="financePaymentMethodWrap" class="col-span-2 text-xs font-semibold text-slate-600 hidden">Pagar gasto con
+              <select name="method" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+                <option value="account">Cuenta</option><option value="card">Tarjeta de crédito</option>
+              </select>
+            </label>
+            <label id="financeMovementAccountWrap" class="col-span-2 text-xs font-semibold text-slate-600"><span id="financeMovementAccountLabel">Cuenta</span>
+              <select name="accountId" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></select>
+            </label>
+            <label id="financeMovementCardWrap" class="col-span-2 text-xs font-semibold text-slate-600 hidden">Tarjeta
+              <select name="cardId" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></select>
+            </label>
+            <button id="financeMovementSubmit" class="col-span-2 py-3 rounded-xl bg-brand-600 text-white text-sm font-bold">Guardar movimiento</button>
+          </form>
+        </div>
+      </dialog>
+
+      <dialog id="financeTransferModal" aria-labelledby="financeTransferModalTitle" class="w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between"><h3 id="financeTransferModalTitle" class="text-base font-bold text-slate-900">Transferir entre cuentas</h3><button type="button" data-close-finance-modal class="h-9 w-9 rounded-full bg-slate-100 text-slate-600">✕</button></div>
+          <form id="financeTransferForm" class="grid grid-cols-2 gap-3">
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Desde
+              <select name="fromAccountId" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></select>
+            </label>
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Hacia
+              <select name="toAccountId" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></select>
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Monto (Gs.)
+              <input name="amount" type="number" min="1" step="1" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Fecha
+              <input name="date" type="date" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <button class="col-span-2 py-3 rounded-xl bg-slate-800 text-white text-sm font-bold">Transferir</button>
+          </form>
+        </div>
+      </dialog>
+
+      <dialog id="financeFixedModal" aria-labelledby="financeFixedModalTitle" class="w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between"><h3 id="financeFixedModalTitle" class="text-base font-bold text-slate-900">Agregar gasto fijo</h3><button type="button" data-close-finance-modal class="h-9 w-9 rounded-full bg-slate-100 text-slate-600">✕</button></div>
+          <form id="financeFixedForm" class="grid grid-cols-2 gap-3">
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Nombre
+              <input name="name" required maxlength="60" placeholder="Ej. Alquiler" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Monto mensual (Gs.)
+              <input name="amount" type="number" min="1" step="1" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <button class="col-span-2 py-3 rounded-xl bg-brand-600 text-white text-sm font-bold">Agregar pendiente</button>
+          </form>
+        </div>
+      </dialog>
+
+      <dialog id="financeFixedPayModal" aria-labelledby="financeFixedPayModalTitle" class="w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between"><h3 id="financeFixedPayModalTitle" class="text-base font-bold text-slate-900">Pagar gasto fijo</h3><button type="button" data-close-finance-modal class="h-9 w-9 rounded-full bg-slate-100 text-slate-600">✕</button></div>
+          <p id="financeFixedPayDetails" class="text-sm text-slate-600"></p>
+          <form id="financeFixedPayForm" class="grid grid-cols-2 gap-3">
+            <input name="fixedExpenseId" type="hidden">
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Cuenta de origen
+              <select name="accountId" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></select>
+            </label>
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Fecha de pago
+              <input name="date" type="date" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <button class="col-span-2 py-3 rounded-xl bg-brand-600 text-white text-sm font-bold">Confirmar pago</button>
+          </form>
+        </div>
+      </dialog>
+
+      <dialog id="financeCardModal" aria-labelledby="financeCardModalTitle" class="w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between"><h3 id="financeCardModalTitle" class="text-base font-bold text-slate-900">Agregar tarjeta</h3><button type="button" data-close-finance-modal class="h-9 w-9 rounded-full bg-slate-100 text-slate-600">✕</button></div>
+          <form id="financeCardForm" class="grid grid-cols-2 gap-3">
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Nombre
+              <input name="name" required maxlength="60" placeholder="Ej. Visa" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Límite (Gs.)
+              <input name="limit" type="number" min="1" step="1" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <button class="col-span-2 py-3 rounded-xl bg-brand-600 text-white text-sm font-bold">Agregar tarjeta</button>
+          </form>
+        </div>
+      </dialog>
+
+      <dialog id="financeCloseModal" aria-labelledby="financeCloseModalTitle" class="w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between"><h3 id="financeCloseModalTitle" class="text-base font-bold text-slate-900">Cerrar mes</h3><button type="button" data-close-finance-modal class="h-9 w-9 rounded-full bg-slate-100 text-slate-600">✕</button></div>
+          <p class="text-xs text-slate-500">Los saldos pasarán al mes siguiente. Los gastos fijos aparecerán pendientes.</p>
+          <form id="financeCloseForm" class="grid grid-cols-2 gap-3">
+            <label class="col-span-2 text-xs font-semibold text-slate-600">Transferir a ahorros (opcional, Gs.)
+              <input name="amount" type="number" min="0" step="1" value="0" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Cuenta de origen
+              <select name="fromAccountId" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></select>
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Cuenta de ahorro
+              <select name="toAccountId" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></select>
+            </label>
+            <button class="col-span-2 py-3 rounded-xl bg-slate-800 text-white text-sm font-bold">Confirmar cierre</button>
+          </form>
+        </div>
+      </dialog>
 
     </main>
 
@@ -1122,6 +1375,7 @@
   </div>
 
   <script src="js/app.js"></script>
+  <script src="js/finance.js"></script>
 </body>
 
 </html>
