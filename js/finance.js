@@ -419,7 +419,7 @@ function financeRenderOverview(month, summary) {
       .filter(transaction => transaction.type === 'fixedPayment' && transaction.fixedMonth === month)
       .map(transaction => transaction.fixedExpenseId)
   );
-  const pendingFixedCount = fixedExpenses.filter(expense => !paidFixedIds.has(expense.id)).length;
+  const paidFixedCount = fixedExpenses.filter(expense => paidFixedIds.has(expense.id)).length;
 
   document.getElementById('financeOverviewMonth').textContent = financeMonthLabel(month);
   document.getElementById('financeOverviewAccountBalance').textContent = financeMoney(summary.accountTotal);
@@ -430,7 +430,7 @@ function financeRenderOverview(month, summary) {
   document.getElementById('financeOverviewSavingsBar').style.width = `${progressBarValue}%`;
   document.querySelector('[aria-label="Progreso de la meta de ahorro"]').setAttribute('aria-valuenow', progressBarValue);
   document.getElementById('financeOverviewFixedCount').textContent =
-    `${pendingFixedCount}/${fixedExpenses.length}`;
+    `${paidFixedCount}/${fixedExpenses.length}`;
 }
 
 function financeAccountOptions(filter = () => true) {
